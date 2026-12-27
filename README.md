@@ -46,9 +46,8 @@ The workflow runs from controlled CSV ingestion through validation, preprocessin
 **Economic Intelligence**
 - Customer value calculation from transaction history
 - Retention cost from campaign spend
-- Expected Value at Risk (EVaR) analysis
-- Net Value at Risk with cost adjustment
-- Economic priority ranking
+- Estimated 90-day revenue exposure proxy
+- Historical campaign spending reported separately
 **Model Diagnostics**
 - Churn threshold sensitivity analysis
 - Segment-level model performance auditing
@@ -91,7 +90,7 @@ Customer CSV Data
        |   (Threshold, Audit)
        |
        +-- Economic Intelligence
-           (Value, Cost, EVaR)
+           (90-day exposure, Historical Cost)
        |
        v
    Streamlit Dashboard
@@ -262,6 +261,8 @@ Customers with no recent purchase activity.
 **Lost**
 Customers with very limited historical engagement or activity.
  
+RFM scores use within-cohort percentile ranks with average tie handling. Identical values get identical scores. Small cohorts use the same rules and scores can change with cohort composition.
+
 Note: RFM segments describe historical behavior only. They do not replace the predictive churn model.
  
 ---
@@ -276,7 +277,26 @@ Retention Priority combines predicted churn risk and customer value:
 Retention Priority = (60% × Churn Probability) + (40% × Customer Value Percentile)
 ```
  
-Score ranges from 0 to 100.
+Score ranges from 0 to 100. These weights and thresholds are illustrative heuristics, not validated business rules. Value percentiles are calculated within each observation date.
+
+On the 870-observation temporal test cohort, threshold sensitivity was:
+
+| Churn probability threshold | Flagged | Precision | Recall |
+|---|---:|---:|---:|
+| 25% | 145 | 70.34% | 48.34% |
+| 50% | 60 | 78.33% | 22.27% |
+| 75% | 18 | 94.44% | 8.06% |
+
+These threshold results use >= comparisons and are separate from the
+classifier's default predictions. They are exploratory diagnostics on the
+held-out cohort, not grounds for choosing a production threshold.
+
+Changing the churn weight from 40% to 60% to 80%, while keeping the other
+weight complementary, changed the count of high-priority observations
+(score 50–75) from 176 to 31 to 44. These observations are not evidence of
+intervention success. Choose weights and capacity using independent business
+validation.
+
  
 | Score | Priority Level |
 |-------|-----------------|
@@ -285,20 +305,14 @@ Score ranges from 0 to 100.
 | 50 – 75 | High |
 | >= 75 | Critical |
  
-### Expected Revenue at Risk (EVaR)
- 
-```
-EVaR = Churn Probability × Historical Customer Value
-```
- 
-**Example:**
-- Historical customer value: Rs. 20,000
-- Predicted churn probability: 70%
-- Expected Value at Risk: Rs. 14,000
-EVaR represents probability-weighted economic exposure. It does not represent guaranteed revenue loss.
- 
+### 90-day revenue exposure proxy
+
+The economic view combines churn probability with an estimate of the next 90
+days of revenue based on trailing spending. Probabilities may be uncalibrated,
+and the result is a prioritization proxy, not a reliable financial forecast.
+
 ---
- 
+
 ## Campaign Performance
  
 ### Funnel Metrics
@@ -343,50 +357,31 @@ Note: Campaign Affinity is descriptive analysis. It does not establish causal ca
  
 ## Economic Intelligence
  
-### Customer Value
- 
-Customer Value represents the historical monetary contribution based on transaction activity.
- 
-Includes:
-- Total historical revenue
-- Purchase count
-- Average order value
-- Active days
-- Annualized revenue estimates
-This is a historical metric, not a predictive lifetime-value model.
- 
-### Retention Cost
- 
-Retention Cost quantifies historical campaign expenditure.
- 
-Supports:
-- Campaign-level retention cost
-- Customer-level retention cost
-- Total and average retention costs
-- Analysis by campaign type
-Historical campaign cost is an observed cost measure. It is not automatically interpreted as the cost of a future intervention.
- 
-### Net Value at Risk
- 
+### Revenue exposure and campaign spending
+
+```text
+90-day exposure proxy = predicted churn probability × estimated 90-day revenue
 ```
-Net Value at Risk = Expected Value at Risk - Retention Cost
-```
- 
-This provides a cost-adjusted economic exposure measure.
- 
-### Economic Priority
- 
-Economic Priority ranks customers using Net Value at Risk into four categories:
- 
-| Level | Description |
-|-------|-------------|
-| Low | Low economic exposure |
-| Medium | Moderate exposure requiring attention |
-| High | Significant exposure |
-| Critical | Highest priority for retention action |
- 
+
+The estimate uses 90-day historical spending when at least two transactions
+are available, otherwise it uses a 365-day rate. Sparse history is marked and
+no-history estimates remain unavailable. Historical revenue and campaign costs
+are counted only through the observation date. Past campaign spending is
+shown separately and is not subtracted from the exposure proxy.
+
+The economic helper API uses `future_value_estimate_90d`,
+`revenue_exposure_90d` and `historical_campaign_cost`. Its previous
+`customer_value`, `expected_value_at_risk`, `net_value_at_risk` and
+retention-cost subtraction interfaces have been retired. External scripts
+using those fields must migrate to the 90-day values and separate cost field.
+Unknown 90-day estimates are left unranked.
+
+The model's 31 March 2026 held-out cohort has Brier score 0.1454, mean predicted
+probability 12.92% and observed churn 24.25%. Probabilities are not guaranteed
+to be calibrated and results should be used for ranking, not financial forecasts.
+
 ---
- 
+
 ## Streamlit Dashboard
  
 The application includes 9 functional views plus a home page.
@@ -441,11 +436,9 @@ The application includes 9 functional views plus a home page.
 - Campaign type effectiveness
 ### Economic Intelligence
  
-- Customer value distribution
-- Retention cost analysis
-- Expected Value at Risk (EVaR)
-- Economic priority ranking
-- Cost-adjusted prioritization
+- Estimated 90-day exposure ranking
+- Historical campaign spending
+- Spend-history status
 ---
  
 ## Visual Design
@@ -580,7 +573,7 @@ The repository includes a comprehensive automated test suite covering all major 
 - Retention priority scoring
 - Customer value calculation
 - Retention cost analysis
-- Economic Value at Risk
+- 90-day revenue exposure proxy
 - Economic priority ranking
 - Campaign analytics
 - Campaign affinity analysis
@@ -662,12 +655,11 @@ RFM segments describe historical customer behavior patterns. They do not represe
  
 Retention Priority is a business scoring framework based on churn probability and relative customer value. It is a prioritization tool for focusing retention resources. It is not a prediction of intervention success or guaranteed retention outcome.
  
-### Expected Value at Risk (EVaR)
- 
-EVaR represents probability-weighted economic exposure. It does not represent:
-- Guaranteed revenue loss
-- Guaranteed savings from intervention
-- Guaranteed recovery of at-risk revenue
+### Revenue exposure proxy
+
+The exposure proxy uses estimated future revenue and an uncalibrated churn
+score. It does not estimate causal loss, campaign ROI or retention benefit.
+
 ### Retention Cost
  
 Historical campaign cost is an observed cost measure from past campaigns. It should not automatically be interpreted as the cost of a future retention intervention, which may differ substantially.

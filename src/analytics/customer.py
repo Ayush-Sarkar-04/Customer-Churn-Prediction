@@ -68,9 +68,13 @@ def build_customer_analytics(df, model_path=None):
         "monetary",
     ]
 
-    segmentation = assign_customer_segments(
-        data[segmentation_columns]
-    ).reset_index(drop=True)
+    if "observation_date" in data:
+        segmentation = pd.concat([
+            assign_customer_segments(group[segmentation_columns])
+            for _, group in data.groupby("observation_date", sort=False, dropna=False)
+        ]).sort_index().reset_index(drop=True)
+    else:
+        segmentation = assign_customer_segments(data[segmentation_columns]).reset_index(drop=True)
 
     segmentation["_observation_id"] = data["_observation_id"]
 

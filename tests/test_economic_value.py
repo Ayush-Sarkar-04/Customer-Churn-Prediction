@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -8,365 +9,64 @@ from src.analytics.economic_value import (
 )
 
 
-def test_expected_value_at_risk():
-    df = pd.DataFrame(
-        {
-            "customer_id": [
-                "C001",
-                "C002",
-            ],
-            "churn_probability": [
-                0.20,
-                0.50,
-            ],
-            "customer_value": [
-                1000.0,
-                2000.0,
-            ],
-        }
-    )
+def sample():
+    return pd.DataFrame({
+        "customer_id": ["A", "B", "C"],
+        "churn_probability": [.5, 1, .2],
+        "future_value_estimate_90d": [200, 80, None],
+        "historical_campaign_cost": [1000, 5, 10],
+    })
 
+
+def test_exposure_uses_90_day_value_and_keeps_cost_separate():
+    df = sample()
+    original = df.copy(deep=True)
     result = calculate_economic_value_at_risk(df)
-
-    assert result[
-        "expected_value_at_risk"
-    ].tolist() == [
-        200.0,
-        1000.0,
-    ]
+    assert result["revenue_exposure_90d"].iloc[:2].tolist() == [100, 80]
+    assert pd.isna(result.loc[2, "revenue_exposure_90d"])
+    assert result["historical_campaign_cost"].tolist() == [1000, 5, 10]
+    assert "net_value_at_risk" not in result
+    pd.testing.assert_frame_equal(df, original)
 
 
-def test_net_value_at_risk():
-    df = pd.DataFrame(
-        {
-            "customer_id": [
-                "C001",
-                "C002",
-            ],
-            "churn_probability": [
-                0.20,
-                0.50,
-            ],
-            "customer_value": [
-                1000.0,
-                2000.0,
-            ],
-            "retention_cost": [
-                50.0,
-                300.0,
-            ],
-        }
-    )
-
-    result = calculate_economic_value_at_risk(
-        df,
-        retention_cost_column="retention_cost",
-    )
-
-    assert result[
-        "net_value_at_risk"
-    ].tolist() == [
-        150.0,
-        700.0,
-    ]
-
-
-def test_retention_cost_defaults_to_zero():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "churn_probability": [0.25],
-            "customer_value": [1000.0],
-        }
-    )
-
-    result = calculate_economic_value_at_risk(df)
-
-    assert result[
-        "retention_cost"
-    ].iloc[0] == 0.0
-
-    assert result[
-        "net_value_at_risk"
-    ].iloc[0] == 250.0
-
-
-def test_zero_churn_probability():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "churn_probability": [0.0],
-            "customer_value": [1000.0],
-        }
-    )
-
-    result = calculate_economic_value_at_risk(df)
-
-    assert result[
-        "expected_value_at_risk"
-    ].iloc[0] == 0.0
-
-
-def test_one_churn_probability():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "churn_probability": [1.0],
-            "customer_value": [1000.0],
-        }
-    )
-
-    result = calculate_economic_value_at_risk(df)
-
-    assert result[
-        "expected_value_at_risk"
-    ].iloc[0] == 1000.0
-
-
-def test_missing_required_column():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "customer_value": [1000.0],
-        }
-    )
-
+@pytest.mark.parametrize("probability", [-.1, 1.1, None, float("inf")])
+def test_invalid_probability_rejected(probability):
+    df = sample()
+    df.loc[0, "churn_probability"] = probability
     with pytest.raises(ValueError):
         calculate_economic_value_at_risk(df)
 
 
-def test_invalid_probability_above_one():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "churn_probability": [1.5],
-            "customer_value": [1000.0],
-        }
-    )
-
+@pytest.mark.parametrize("value", [-1, float("inf"), -float("inf")])
+def test_invalid_spend_estimate_rejected(value):
+    df = sample()
+    df.loc[0, "future_value_estimate_90d"] = value
     with pytest.raises(ValueError):
         calculate_economic_value_at_risk(df)
 
 
-def test_invalid_probability_below_zero():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "churn_probability": [-0.1],
-            "customer_value": [1000.0],
-        }
-    )
+def test_missing_required_columns_rejected():
+    with pytest.raises(ValueError, match="Missing"):
+        calculate_economic_value_at_risk(sample().drop(columns="future_value_estimate_90d"))
 
+
+def test_ranking_keeps_unknown_unranked_and_top_n_excludes_it():
+    df = calculate_economic_value_at_risk(sample())
+    ranked = rank_customers_by_economic_value(df)
+    assert ranked.customer_id.tolist() == ["A", "B", "C"]
+    assert pd.isna(ranked.loc[2, "economic_priority_rank"])
+    assert len(rank_customers_by_economic_value(df, top_n=10)) == 2
     with pytest.raises(ValueError):
-        calculate_economic_value_at_risk(df)
+        rank_customers_by_economic_value(df, top_n=0)
 
 
-def test_negative_customer_value_rejected():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "churn_probability": [0.5],
-            "customer_value": [-100.0],
-        }
-    )
-
-    with pytest.raises(ValueError):
-        calculate_economic_value_at_risk(df)
+def test_summary_reports_cost_and_unknowns_separately():
+    result = calculate_economic_value_summary(calculate_economic_value_at_risk(sample()))
+    assert result["total_revenue_exposure_90d"] == 180
+    assert result["historical_campaign_cost"] == 1015
+    assert result["customers_without_exposure"] == 1
 
 
-def test_negative_retention_cost_rejected():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "churn_probability": [0.5],
-            "customer_value": [1000.0],
-            "retention_cost": [-10.0],
-        }
-    )
-
-    with pytest.raises(ValueError):
-        calculate_economic_value_at_risk(
-            df,
-            retention_cost_column="retention_cost",
-        )
-
-
-def test_original_dataframe_not_modified():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "churn_probability": [0.5],
-            "customer_value": [1000.0],
-        }
-    )
-
-    original_columns = df.columns.tolist()
-
-    calculate_economic_value_at_risk(df)
-
-    assert df.columns.tolist() == original_columns
-
-
-def test_rank_customers_by_economic_value():
-    df = pd.DataFrame(
-        {
-            "customer_id": [
-                "C001",
-                "C002",
-                "C003",
-            ],
-            "net_value_at_risk": [
-                100.0,
-                500.0,
-                300.0,
-            ],
-        }
-    )
-
-    result = rank_customers_by_economic_value(df)
-
-    assert result[
-        "customer_id"
-    ].tolist() == [
-        "C002",
-        "C003",
-        "C001",
-    ]
-
-    assert result[
-        "economic_priority_rank"
-    ].tolist() == [
-        1,
-        2,
-        3,
-    ]
-
-
-def test_rank_top_n():
-    df = pd.DataFrame(
-        {
-            "customer_id": [
-                "C001",
-                "C002",
-                "C003",
-            ],
-            "net_value_at_risk": [
-                100.0,
-                500.0,
-                300.0,
-            ],
-        }
-    )
-
-    result = rank_customers_by_economic_value(
-        df,
-        top_n=2,
-    )
-
-    assert len(result) == 2
-
-    assert result[
-        "customer_id"
-    ].tolist() == [
-        "C002",
-        "C003",
-    ]
-
-
-def test_invalid_top_n():
-    df = pd.DataFrame(
-        {
-            "customer_id": ["C001"],
-            "net_value_at_risk": [100.0],
-        }
-    )
-
-    with pytest.raises(ValueError):
-        rank_customers_by_economic_value(
-            df,
-            top_n=0,
-        )
-
-
-def test_economic_value_summary():
-    df = pd.DataFrame(
-        {
-            "customer_value": [
-                1000.0,
-                2000.0,
-            ],
-            "expected_value_at_risk": [
-                200.0,
-                1000.0,
-            ],
-            "retention_cost": [
-                50.0,
-                300.0,
-            ],
-            "net_value_at_risk": [
-                150.0,
-                700.0,
-            ],
-        }
-    )
-
-    summary = calculate_economic_value_summary(df)
-
-    assert summary[
-        "total_customer_value"
-    ] == 3000.0
-
-    assert summary[
-        "total_expected_value_at_risk"
-    ] == 1200.0
-
-    assert summary[
-        "total_retention_cost"
-    ] == 350.0
-
-    assert summary[
-        "total_net_value_at_risk"
-    ] == 850.0
-
-    assert summary[
-        "average_expected_value_at_risk"
-    ] == 600.0
-
-    assert summary[
-        "average_net_value_at_risk"
-    ] == 425.0
-
-
-def test_empty_economic_value_summary():
-    df = pd.DataFrame(
-        columns=[
-            "customer_value",
-            "expected_value_at_risk",
-            "retention_cost",
-            "net_value_at_risk",
-        ]
-    )
-
-    summary = calculate_economic_value_summary(df)
-
-    assert summary == {
-        "total_customer_value": 0.0,
-        "total_expected_value_at_risk": 0.0,
-        "total_retention_cost": 0.0,
-        "total_net_value_at_risk": 0.0,
-        "average_expected_value_at_risk": 0.0,
-        "average_net_value_at_risk": 0.0,
-    }
-
-
-def test_summary_missing_column():
-    df = pd.DataFrame(
-        {
-            "customer_value": [1000.0],
-            "expected_value_at_risk": [200.0],
-            "retention_cost": [50.0],
-        }
-    )
-
-    with pytest.raises(ValueError):
-        calculate_economic_value_summary(df)
+def test_summary_no_history_has_no_exposure_total():
+    df = pd.DataFrame({"revenue_exposure_90d": [np.nan], "historical_campaign_cost": [5]})
+    assert calculate_economic_value_summary(df)["total_revenue_exposure_90d"] is None

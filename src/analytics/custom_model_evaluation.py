@@ -212,11 +212,7 @@ def build_custom_model_evaluation(
         ["customer_id", "recency", "frequency", "monetary"]
     ].copy()
 
-    if len(segmentation_input) < 5:
-        from src.data.custom_pipeline import _assign_segments
-        segmentation = _assign_segments(segmentation_input)
-    else:
-        segmentation = assign_customer_segments(segmentation_input)
+    segmentation = assign_customer_segments(segmentation_input)
 
     if not segmentation.empty and "customer_segment" in segmentation.columns:
         segment_columns = [

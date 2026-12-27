@@ -252,7 +252,6 @@ def test_custom_pipeline_produces_retention_priority():
         "customer_value_percentile",
         "retention_priority_score",
         "retention_priority",
-        "expected_revenue_at_risk",
     }
 
     assert required_columns.issubset(result.columns)
@@ -261,7 +260,7 @@ def test_custom_pipeline_produces_retention_priority():
         0, 100
     ).all()
 
-    assert result["expected_revenue_at_risk"].notna().all()
+    assert "expected_revenue_at_risk" not in result.columns
 
 
 def test_custom_pipeline_adds_custom_data_metadata():

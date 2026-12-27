@@ -1,3 +1,5 @@
+import math
+
 import pandas as pd
 
 
@@ -28,23 +30,15 @@ def calculate_rfm_scores(rfm_df):
 
     result = rfm_df.copy()
 
-    result["recency_score"] = pd.qcut(
-        result["recency"].rank(method="first"),
-        q=5,
-        labels=[5, 4, 3, 2, 1],
-    ).astype(int)
-
-    result["frequency_score"] = pd.qcut(
-        result["frequency"].rank(method="first"),
-        q=5,
-        labels=[1, 2, 3, 4, 5],
-    ).astype(int)
-
-    result["monetary_score"] = pd.qcut(
-        result["monetary"].rank(method="first"),
-        q=5,
-        labels=[1, 2, 3, 4, 5],
-    ).astype(int)
+    # Average percentile ranks give identical values identical scores.
+    for column in ("recency", "frequency", "monetary"):
+        values = pd.to_numeric(result[column], errors="raise")
+        percentile = values.rank(method="average", pct=True)
+        if column == "recency":
+            percentile = 1 - percentile + 1 / max(len(values), 1)
+        result[f"{column}_score"] = (percentile * 5).clip(upper=5).apply(
+            lambda value: max(1, int(math.ceil(value)))
+        )
 
     result["rfm_score"] = (
         result["recency_score"]

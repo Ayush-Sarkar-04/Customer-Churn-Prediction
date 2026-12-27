@@ -65,45 +65,6 @@ def _prepare_custom_features(
 
 
 def _assign_segments(features):
-    """
-    Assign the project's standard RFM customer segments.
-
-    For datasets with fewer than 5 customers, use a deterministic
-    fallback instead of quantile-based segmentation.
-    """
-
-    if len(features) < 5:
-        result = features.copy()
-
-        def fallback_segment(row):
-            recency = float(row.get("recency", 0))
-            frequency = float(row.get("frequency", 0))
-            monetary = float(row.get("monetary", 0))
-
-            if recency >= 180:
-                return "Lost"
-
-            if recency >= 90:
-                return "Inactive"
-
-            if recency >= 60:
-                return "At Risk"
-
-            if frequency >= 4 and monetary >= 4:
-                return "Champions"
-
-            if frequency >= 3:
-                return "Potential Loyalists"
-
-            return "Regular Customers"
-
-        result["customer_segment"] = result.apply(
-            fallback_segment,
-            axis=1,
-        )
-
-        return result
-
     return assign_customer_segments(features)
 
 
@@ -330,16 +291,6 @@ def build_custom_customer_analytics(
     predictions_df = calculate_retention_priority(
         predictions_df
     )
-
-    # ---------------------------------------------------------
-    # 10. Calculate expected revenue at risk
-    # ---------------------------------------------------------
-
-    if "expected_revenue_at_risk" not in predictions_df.columns:
-        predictions_df["expected_revenue_at_risk"] = (
-            predictions_df["churn_probability"]
-            * predictions_df["monetary"]
-        )
 
     # ---------------------------------------------------------
     # 11. Add custom-data metadata

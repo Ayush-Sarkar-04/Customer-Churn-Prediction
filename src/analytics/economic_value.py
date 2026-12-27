@@ -1,347 +1,87 @@
+"""90-day revenue exposure proxy.
+
+This is a prioritization proxy based on a model score and extrapolated spend.
+It is not an estimate of intervention impact, revenue loss, or ROI.
+Historical campaign spending remains separate.
+"""
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
-
-
-REQUIRED_COLUMNS = [
-    "customer_id",
-    "churn_probability",
-    "customer_value",
-]
-
-
-def _validate_required_columns(
-    df: pd.DataFrame,
-) -> None:
-    """Validate required columns."""
-
-    missing = [
-        column
-        for column in REQUIRED_COLUMNS
-        if column not in df.columns
-    ]
-
-    if missing:
-        raise ValueError(
-            f"Missing required columns: {missing}"
-        )
-
-
-def _validate_probability(
-    series: pd.Series,
-    column_name: str,
-) -> None:
-    """Validate that probabilities are between 0 and 1."""
-
-    values = pd.to_numeric(
-        series,
-        errors="raise",
-    )
-
-    if values.isna().any():
-        raise ValueError(
-            f"Column '{column_name}' contains missing values."
-        )
-
-    if ((values < 0) | (values > 1)).any():
-        raise ValueError(
-            f"Column '{column_name}' must contain values "
-            "between 0 and 1."
-        )
-
-
-def _validate_non_negative(
-    series: pd.Series,
-    column_name: str,
-) -> None:
-    """Validate that a numeric series contains no negative values."""
-
-    values = pd.to_numeric(
-        series,
-        errors="raise",
-    )
-
-    if values.isna().any():
-        raise ValueError(
-            f"Column '{column_name}' contains missing values."
-        )
-
-    if (values < 0).any():
-        raise ValueError(
-            f"Column '{column_name}' contains negative values."
-        )
 
 
 def calculate_economic_value_at_risk(
     df: pd.DataFrame,
     churn_probability_column: str = "churn_probability",
-    customer_value_column: str = "customer_value",
-    retention_cost_column: str | None = None,
+    customer_value_column: str = "future_value_estimate_90d",
 ) -> pd.DataFrame:
-    """
-    Calculate Expected Value at Risk and Net Value at Risk.
-
-    Expected Value at Risk (EVaR):
-        churn_probability × customer_value
-
-    Net Value at Risk:
-        EVaR − retention_cost
-
-    EVaR represents the customer's value exposed to predicted churn.
-
-    Net Value at Risk accounts for the cost of a potential retention
-    intervention.
-
-    These metrics do NOT represent:
-        - guaranteed revenue loss
-        - guaranteed revenue saved
-        - campaign ROI
-        - incremental treatment effect
-
-    Parameters
-    ----------
-    df:
-        DataFrame containing customer-level churn probability
-        and customer value.
-
-    churn_probability_column:
-        Column containing predicted churn probabilities.
-
-    customer_value_column:
-        Column containing customer value.
-
-    retention_cost_column:
-        Optional column containing retention cost.
-
-        If omitted, retention cost is assumed to be zero.
-
-    Returns
-    -------
-    pd.DataFrame
-        Copy of input DataFrame with:
-            - retention_cost
-            - expected_value_at_risk
-            - net_value_at_risk
-    """
-
+    """Calculate exposure from a 90-day spend estimate, preserving unknowns."""
     if not isinstance(df, pd.DataFrame):
-        raise TypeError(
-            "df must be a pandas DataFrame."
-        )
-
-    required_columns = [
-        churn_probability_column,
-        customer_value_column,
-    ]
-
-    if retention_cost_column is not None:
-        required_columns.append(
-            retention_cost_column
-        )
-
-    missing = [
-        column
-        for column in required_columns
-        if column not in df.columns
-    ]
-
+        raise TypeError("df must be a pandas DataFrame.")
+    missing = [col for col in [churn_probability_column, customer_value_column] if col not in df]
     if missing:
-        raise ValueError(
-            f"Missing required columns: {missing}"
-        )
-
+        raise ValueError(f"Missing required columns: {missing}")
+    legacy_columns = {"net_value_at_risk", "expected_value_at_risk"} & set(df.columns)
+    if legacy_columns:
+        raise ValueError("Remove obsolete net-value or expected-value columns before calculating 90-day exposure.")
     result = df.copy()
-
-    _validate_probability(
-        result[churn_probability_column],
-        churn_probability_column,
-    )
-
-    _validate_non_negative(
-        result[customer_value_column],
-        customer_value_column,
-    )
-
-    result[churn_probability_column] = pd.to_numeric(
-        result[churn_probability_column],
-        errors="raise",
-    )
-
-    result[customer_value_column] = pd.to_numeric(
-        result[customer_value_column],
-        errors="raise",
-    )
-
-    if retention_cost_column is None:
-        result["retention_cost"] = 0.0
-    else:
-        _validate_non_negative(
-            result[retention_cost_column],
-            retention_cost_column,
-        )
-
-        result[retention_cost_column] = pd.to_numeric(
-            result[retention_cost_column],
-            errors="raise",
-        )
-
-        result["retention_cost"] = result[
-            retention_cost_column
-        ]
-
-    result["expected_value_at_risk"] = (
-        result[churn_probability_column]
-        * result[customer_value_column]
-    )
-
-    result["net_value_at_risk"] = (
-        result["expected_value_at_risk"]
-        - result["retention_cost"]
-    )
-
+    probability = pd.to_numeric(result[churn_probability_column], errors="raise")
+    value = pd.to_numeric(result[customer_value_column], errors="raise")
+    if probability.isna().any() or not probability.between(0, 1).all():
+        raise ValueError("Churn probabilities must be between 0 and 1.")
+    if ((value.dropna() < 0).any() or not np.isfinite(value.dropna()).all()):
+        raise ValueError("90-day spend estimates must be finite and nonnegative.")
+    result[churn_probability_column] = probability
+    result[customer_value_column] = value
+    result["revenue_exposure_90d"] = probability * value
     return result
 
 
 def rank_customers_by_economic_value(
     df: pd.DataFrame,
-    value_column: str = "net_value_at_risk",
+    value_column: str = "revenue_exposure_90d",
     top_n: int | None = None,
 ) -> pd.DataFrame:
-    """
-    Rank customers by economic value at risk.
-
-    Higher economic value at risk receives a higher priority rank.
-    """
-
+    """Rank available exposure values; unknowns stay unranked at the end."""
     if not isinstance(df, pd.DataFrame):
-        raise TypeError(
-            "df must be a pandas DataFrame."
-        )
-
-    required_columns = [
-        "customer_id",
-        value_column,
-    ]
-
-    missing = [
-        column
-        for column in required_columns
-        if column not in df.columns
-    ]
-
+        raise TypeError("df must be a pandas DataFrame.")
+    missing = [col for col in ["customer_id", value_column] if col not in df]
     if missing:
-        raise ValueError(
-            f"Missing required columns: {missing}"
-        )
-
+        raise ValueError(f"Missing required columns: {missing}")
     if df["customer_id"].isna().any():
-        raise ValueError(
-            "Customer ID column contains missing values."
-        )
-
-    values = pd.to_numeric(
-        df[value_column],
-        errors="raise",
-    )
-
-    if values.isna().any():
-        raise ValueError(
-            f"Column '{value_column}' contains missing values."
-        )
-
+        raise ValueError("Customer ID contains missing values.")
+    if top_n is not None and (not isinstance(top_n, int) or top_n < 1):
+        raise ValueError("top_n must be a positive integer.")
     result = df.copy()
-
-    result["economic_priority_rank"] = (
-        result[value_column]
-        .rank(
-            method="min",
-            ascending=False,
-        )
-        .astype(int)
-    )
-
-    result = result.sort_values(
-        by=[
-            value_column,
-            "customer_id",
-        ],
-        ascending=[
-            False,
-            True,
-        ],
-    ).reset_index(drop=True)
-
+    values = pd.to_numeric(result[value_column], errors="raise")
+    if not np.isfinite(values.dropna()).all() or (values.dropna() < 0).any():
+        raise ValueError("Exposure must be finite and nonnegative.")
+    result[value_column] = values
+    result["economic_priority_rank"] = values.rank(method="min", ascending=False).astype("Int64")
+    result = result.sort_values([value_column, "customer_id"], ascending=[False, True], na_position="last")
     if top_n is not None:
-        if top_n < 1:
-            raise ValueError(
-                "top_n must be at least 1."
-            )
-
-        result = result.head(top_n)
-
-    return result
+        result = result.loc[result[value_column].notna()].head(top_n)
+    return result.reset_index(drop=True)
 
 
-def calculate_economic_value_summary(
-    df: pd.DataFrame,
-) -> dict[str, float]:
-    """
-    Calculate portfolio-level economic value metrics.
-
-    Returns:
-        total_customer_value
-        total_expected_value_at_risk
-        total_retention_cost
-        total_net_value_at_risk
-        average_expected_value_at_risk
-        average_net_value_at_risk
-    """
-
-    required_columns = [
-        "customer_value",
-        "expected_value_at_risk",
-        "retention_cost",
-        "net_value_at_risk",
-    ]
-
-    missing = [
-        column
-        for column in required_columns
-        if column not in df.columns
-    ]
-
+def calculate_economic_value_summary(df: pd.DataFrame) -> dict:
+    """Summarize known 90-day exposure and separately recorded campaign cost."""
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError("df must be a pandas DataFrame.")
+    missing = [col for col in ["revenue_exposure_90d", "historical_campaign_cost"] if col not in df]
     if missing:
-        raise ValueError(
-            f"Missing required columns: {missing}"
-        )
-
-    if df.empty:
-        return {
-            "total_customer_value": 0.0,
-            "total_expected_value_at_risk": 0.0,
-            "total_retention_cost": 0.0,
-            "total_net_value_at_risk": 0.0,
-            "average_expected_value_at_risk": 0.0,
-            "average_net_value_at_risk": 0.0,
-        }
-
+        raise ValueError(f"Missing required columns: {missing}")
+    exposure = pd.to_numeric(df["revenue_exposure_90d"], errors="raise")
+    cost = pd.to_numeric(df["historical_campaign_cost"], errors="raise")
+    if not np.isfinite(exposure.dropna()).all() or (exposure.dropna() < 0).any():
+        raise ValueError("Exposure must be finite and nonnegative.")
+    if cost.isna().any() or not np.isfinite(cost).all() or (cost < 0).any():
+        raise ValueError("Historical campaign cost must be finite and nonnegative.")
     return {
-        "total_customer_value": float(
-            df["customer_value"].sum()
-        ),
-        "total_expected_value_at_risk": float(
-            df["expected_value_at_risk"].sum()
-        ),
-        "total_retention_cost": float(
-            df["retention_cost"].sum()
-        ),
-        "total_net_value_at_risk": float(
-            df["net_value_at_risk"].sum()
-        ),
-        "average_expected_value_at_risk": float(
-            df["expected_value_at_risk"].mean()
-        ),
-        "average_net_value_at_risk": float(
-            df["net_value_at_risk"].mean()
-        ),
+        "customer_count": len(df),
+        "customers_with_exposure": int(exposure.notna().sum()),
+        "customers_without_exposure": int(exposure.isna().sum()),
+        "total_revenue_exposure_90d": float(exposure.sum()) if exposure.notna().any() else None,
+        "average_revenue_exposure_90d": float(exposure.mean()) if exposure.notna().any() else None,
+        "historical_campaign_cost": float(cost.sum()),
     }

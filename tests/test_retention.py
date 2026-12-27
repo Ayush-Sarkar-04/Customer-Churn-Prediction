@@ -62,21 +62,12 @@ def test_calculate_retention_priority():
     assert "customer_value_percentile" in result.columns
     assert "retention_priority_score" in result.columns
     assert "retention_priority" in result.columns
-    assert "expected_revenue_at_risk" in result.columns
+    assert "expected_revenue_at_risk" not in result.columns
 
     assert result["retention_priority_score"].between(
         0, 100
     ).all()
 
-    assert (
-        result["expected_revenue_at_risk"].iloc[0]
-        == 100
-    )
-
-    assert (
-        result["expected_revenue_at_risk"].iloc[2]
-        == 9000
-    )
 
 
 def test_calculate_retention_priority_missing_columns():

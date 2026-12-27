@@ -76,7 +76,6 @@ def calculate_retention_priority(df):
         - customer_value_percentile
         - retention_priority_score
         - retention_priority
-        - expected_revenue_at_risk
     """
 
     required_columns = {
@@ -128,11 +127,13 @@ def calculate_retention_priority(df):
     # Customer value
     # ---------------------------------------------------------
 
-    result["customer_value_percentile"] = (
-        calculate_customer_value_percentile(
-            result["monetary"]
+    if "observation_date" in result:
+        result["customer_value_percentile"] = (
+            result.groupby("observation_date", dropna=False)["monetary"]
+            .transform(calculate_customer_value_percentile)
         )
-    )
+    else:
+        result["customer_value_percentile"] = calculate_customer_value_percentile(result["monetary"])
 
     # ---------------------------------------------------------
     # Retention priority
@@ -164,14 +165,5 @@ def calculate_retention_priority(df):
         result["retention_priority_score"]
         .apply(classify_retention_priority)
     )
-
-    # ---------------------------------------------------------
-    # Expected revenue at risk
-    # ---------------------------------------------------------
-
-    result["expected_revenue_at_risk"] = (
-        result["churn_probability"]
-        * result["monetary"]
-    ).round(2)
 
     return result

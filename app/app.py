@@ -58,7 +58,7 @@ from src.analytics.retention_cost import (
     calculate_customer_retention_cost,
 )
 from src.analytics.customer_value import calculate_customer_value
-from src.analytics.economic_value import calculate_economic_value_at_risk
+from src.analytics.economic_dashboard import build_economic_data
 
 
 # =========================================================
@@ -943,12 +943,8 @@ def render_executive_overview(
     churned_customers = int(
         (customer_data["churn_prediction"] == 1).sum()
     )
-    churn_label = "PREDICTED CHURN" if data_mode == "Custom Data" else "CHURNED CUSTOMERS"
-    churn_description = (
-        "Customers predicted to churn by the model"
-        if data_mode == "Custom Data"
-        else "Customers classified as churned"
-    )
+    churn_label = "PREDICTED CHURN"
+    churn_description = "Customers predicted to churn by the model"
 
     very_high_risk = int(
         (customer_data["risk_level"] == "Very High").sum()
@@ -974,26 +970,16 @@ def render_executive_overview(
     )
 
     average_customer_value = pd.to_numeric(
-        economic_data["customer_value"],
+        economic_data["historical_revenue"],
         errors="coerce",
     ).fillna(0).mean()
 
     expected_value_at_risk = pd.to_numeric(
-        economic_data["expected_value_at_risk"],
-        errors="coerce",
-    ).fillna(0).sum()
+        economic_data["revenue_exposure_90d"], errors="coerce"
+    ).sum(min_count=1)
 
-    net_value_at_risk = pd.to_numeric(
-        economic_data["net_value_at_risk"],
-        errors="coerce",
-    ).fillna(0).sum()
-
-    high_critical_economic_exposure = int(
-        (
-            economic_data["net_value_at_risk"]
-            >= economic_data["net_value_at_risk"].quantile(0.50)
-        ).sum()
-    )
+    campaign_spend = economic_data["historical_campaign_cost"].sum()
+    missing_exposure = int(economic_data["revenue_exposure_90d"].isna().sum())
 
     # =====================================================
     # HEADER
@@ -1098,7 +1084,7 @@ def render_executive_overview(
 
     st.subheader("Economic Exposure")
     st.caption(
-        "Probability-weighted economic exposure based on customer value, churn probability and observed retention cost."
+        "The 90-day exposure proxy uses model scores and historical spend. Campaign spend is reported separately."
     )
 
     col1, col2, col3, col4 = st.columns(4, gap="medium")
@@ -1113,25 +1099,25 @@ def render_executive_overview(
 
     with col2:
         render_kpi_card(
-            "EXPECTED VALUE AT RISK",
-            f"₹{expected_value_at_risk:,.0f}",
-            "Probability-weighted economic exposure",
+            "90-DAY EXPOSURE PROXY",
+            f"₹{expected_value_at_risk:,.0f}" if pd.notna(expected_value_at_risk) else "Unavailable",
+            "Model score × estimated 90-day spend",
             COLOR_ALERT,
         )
 
     with col3:
         render_kpi_card(
-            "NET VALUE AT RISK",
-            f"₹{net_value_at_risk:,.0f}",
-            "EVaR less observed retention cost",
+            "CAMPAIGN SPEND",
+            f"₹{campaign_spend:,.0f}",
+            "Historical campaign costs",
             COLOR_SECONDARY,
         )
 
     with col4:
         render_kpi_card(
-            "HIGH ECONOMIC EXPOSURE",
-            f"{high_critical_economic_exposure:,}",
-            "Customers at or above the median net exposure",
+            "NO RECENT SPEND HISTORY",
+            f"{missing_exposure:,}",
+            "Excluded from exposure estimate",
             COLOR_TERTIARY,
         )
 
@@ -1414,13 +1400,12 @@ def render_retention_model_insights(customer_analytics, customers, data_mode):
     st.divider()
     st.subheader("Retention Priority")
     st.caption(
-        "Prioritizes customers using predicted churn probability and relative customer value."
+        "A heuristic score uses 60% model probability and 40% within-date historical value percentile. Thresholds are illustrative."
     )
 
     required_priority_columns = {
         "retention_priority",
         "retention_priority_score",
-        "expected_revenue_at_risk",
     }
 
     if not required_priority_columns.issubset(customer_data.columns):
@@ -1445,11 +1430,6 @@ def render_retention_model_insights(customer_analytics, customers, data_mode):
         customer_data["retention_priority"].isin(["Critical", "High"]).sum()
     )
 
-    revenue_at_risk = pd.to_numeric(
-        customer_data["expected_revenue_at_risk"],
-        errors="coerce",
-    ).fillna(0).sum()
-
     average_priority_score = pd.to_numeric(
         customer_data["retention_priority_score"],
         errors="coerce",
@@ -1471,9 +1451,9 @@ def render_retention_model_insights(customer_analytics, customers, data_mode):
 
     with kpi_2:
         render_kpi_card(
-            "EXPECTED REVENUE AT RISK",
-            f"₹{revenue_at_risk:,.0f}",
-            "Probability-weighted customer value",
+            "HIGH PRIORITY",
+            f"{high_priority_count:,}",
+            "High or critical priority customers",
             COLOR_PRIMARY,
         )
 
@@ -2054,386 +2034,96 @@ def render_campaign_affinity(campaigns):
 
 @st.cache_data(show_spinner=False)
 def build_economic_intelligence_data(customer_analytics, transactions, campaigns):
-    """
-    Build the customer-level economic intelligence dataset.
-
-    Customer value is historical customer value calculated from transactions.
-    Retention cost is based on observed historical campaign cost.
-    Economic Value at Risk combines churn probability with customer value.
-    """
-    # The transaction source stores dates as DD-MM-YYYY (for example,
-    # 16-07-2024), while the Customer Value backend expects ISO-style
-    # YYYY-MM-DD dates. Normalize the input at the integration boundary
-    # without changing the backend implementation.
-    transactions_for_value = transactions.copy()
-    if "transaction_date" not in transactions_for_value.columns:
-        raise ValueError("Transactions must contain transaction_date.")
-
-    transaction_dates = parse_project_dates(transactions_for_value["transaction_date"])
-    transactions_for_value["transaction_date"] = transaction_dates.dt.strftime(
-        "%Y-%m-%d"
-    )
-
-    customer_value = calculate_customer_value(transactions_for_value).copy()
-
-    retention_cost = calculate_retention_cost(campaigns).copy()
-    customer_retention_cost = calculate_customer_retention_cost(
-        retention_cost,
-        customer_id_column="customer_id",
-        cost_column="retention_cost",
-    ).copy()
-    # The retention-cost backend returns the aggregated customer cost as
-    # `total_retention_cost`. Rename it at the UI integration boundary so
-    # the economic dataset uses the canonical `retention_cost` field.
-    customer_retention_cost = customer_retention_cost.rename(
-        columns={"total_retention_cost": "retention_cost"}
-    )
-
-    customer_value["customer_id"] = customer_value["customer_id"].astype(str).str.strip()
-    customer_retention_cost["customer_id"] = (
-        customer_retention_cost["customer_id"].astype(str).str.strip()
-    )
-
-    analytics = customer_analytics.copy()
-    analytics["customer_id"] = analytics["customer_id"].astype(str).str.strip()
-
-    # Keep the latest customer observation so the economic view aligns with
-    # the same current customer profiles used elsewhere in the application.
-    analytics = prepare_customer_search_data(analytics)
-
-    economic = analytics.merge(
-        customer_value[
-            ["customer_id", "customer_value", "purchase_count",
-             "average_order_value", "active_days", "annualized_revenue"]
-        ],
-        on="customer_id",
-        how="left",
-    )
-
-    economic = economic.merge(
-        customer_retention_cost[["customer_id", "retention_cost"]],
-        on="customer_id",
-        how="left",
-    )
-
-    economic["customer_value"] = pd.to_numeric(
-        economic["customer_value"], errors="coerce"
-    ).fillna(0)
-    economic["retention_cost"] = pd.to_numeric(
-        economic["retention_cost"], errors="coerce"
-    ).fillna(0)
-
-    economic = calculate_economic_value_at_risk(
-        economic,
-        churn_probability_column="churn_probability",
-        customer_value_column="customer_value",
-        retention_cost_column="retention_cost",
-    )
-
-    economic["net_value_at_risk"] = (
-        economic["expected_value_at_risk"] - economic["retention_cost"]
-    )
-
-    return economic
+    analytics = prepare_customer_search_data(customer_analytics)
+    return build_economic_data(analytics, transactions, campaigns)
 
 
-def render_economic_intelligence(
-    customer_analytics,
-    transactions,
-    campaigns,
-):
-    """Render Page 1: Economic Intelligence."""
-
+def render_economic_intelligence(customer_analytics, transactions, campaigns):
     render_page_header(
         "Economic Intelligence",
-        "Translate customer value and retention cost into a probability-weighted view of economic churn exposure.",
+        "Compare estimated 90-day revenue exposure with historical campaign spend.",
     )
-
-    with st.spinner("Preparing economic intelligence..."):
-        economic = build_economic_intelligence_data(
-            customer_analytics,
-            transactions,
-            campaigns,
-        )
-
+    economic = build_economic_intelligence_data(customer_analytics, transactions, campaigns)
     if economic.empty:
         st.info("No economic intelligence data is available.")
         return
 
-    # ---------------------------------------------------------
-    # STORY INTRO
-    # ---------------------------------------------------------
-    st.subheader("Where Is the Economic Risk?")
+    known = economic.dropna(subset=["revenue_exposure_90d"])
+    missing = len(economic) - len(known)
     st.caption(
-        "Customer value shows what each customer has historically contributed. "
-        "Retention cost shows observed historical campaign cost. "
-        "Economic Value at Risk combines value with predicted churn probability."
+        "Exposure is a model score multiplied by a trailing-spend estimate for 90 days. "
+        "Probabilities may be uncalibrated. This is a prioritization proxy, not a revenue forecast, "
+        "treatment effect or return on investment. Historical campaign spend is shown separately."
     )
-
-    # ---------------------------------------------------------
-    # TOP-LEVEL ECONOMIC KPIs
-    # ---------------------------------------------------------
-    total_customer_value = economic["customer_value"].sum()
-    total_retention_cost = economic["retention_cost"].sum()
-    total_evar = economic["expected_value_at_risk"].sum()
-    total_net_evar = economic["net_value_at_risk"].sum()
-
     k1, k2, k3, k4 = st.columns(4, gap="medium")
-
     with k1:
-        render_kpi_card(
-            "CUSTOMER VALUE",
-            f"₹{total_customer_value:,.0f}",
-            "Historical value across analyzed customers",
-            COLOR_PRIMARY,
-        )
-
+        render_kpi_card("HISTORICAL REVENUE", f"₹{economic['historical_revenue'].sum():,.0f}",
+                        "Recorded by observation date", COLOR_PRIMARY)
     with k2:
-        render_kpi_card(
-            "RETENTION COST",
-            f"₹{total_retention_cost:,.0f}",
-            "Observed historical campaign cost",
-            COLOR_SECONDARY,
-        )
-
+        render_kpi_card("CAMPAIGN SPEND", f"₹{economic['historical_campaign_cost'].sum():,.0f}",
+                        "Historical campaign costs", COLOR_SECONDARY)
     with k3:
-        render_kpi_card(
-            "EXPECTED VALUE AT RISK",
-            f"₹{total_evar:,.0f}",
-            "Churn probability × customer value",
-            COLOR_ALERT,
-        )
-
+        value = f"₹{known['revenue_exposure_90d'].sum():,.0f}" if len(known) else "Unavailable"
+        render_kpi_card("90-DAY EXPOSURE PROXY", value,
+                        f"{len(known):,} customers with estimates", COLOR_ALERT)
     with k4:
-        render_kpi_card(
-            "NET VALUE AT RISK",
-            f"₹{total_net_evar:,.0f}",
-            "Expected value at risk minus retention cost",
-            COLOR_TERTIARY,
-        )
+        render_kpi_card("NO RECENT SPEND HISTORY", f"{missing:,}",
+                        "Excluded from exposure totals", COLOR_TERTIARY)
 
-    # ---------------------------------------------------------
-    # CUSTOMER ECONOMICS
-    # ---------------------------------------------------------
-    st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
-    st.subheader("Customer Economics")
-    st.caption(
-        "Compare customer value with churn probability to identify customers "
-        "where high value and high churn risk intersect."
-    )
-
-    avg_customer_value = economic["customer_value"].mean()
-    avg_retention_cost = economic["retention_cost"].mean()
-    avg_evar = economic["expected_value_at_risk"].mean()
-    customers_with_cost = int((economic["retention_cost"] > 0).sum())
-
-    a1, a2, a3, a4 = st.columns(4, gap="medium")
-
-    with a1:
-        render_kpi_card(
-            "CUSTOMERS ANALYZED",
-            f"{len(economic):,}",
-            "Current customer profiles",
-            COLOR_PRIMARY,
-        )
-
-    with a2:
-        render_kpi_card(
-            "AVG. CUSTOMER VALUE",
-            f"₹{avg_customer_value:,.0f}",
-            "Historical value per customer",
-            COLOR_PRIMARY,
-        )
-
-    with a3:
-        render_kpi_card(
-            "AVG. RETENTION COST",
-            f"₹{avg_retention_cost:,.0f}",
-            "Historical campaign cost per customer",
-            COLOR_SECONDARY,
-        )
-
-    with a4:
-        render_kpi_card(
-            "AVG. EVAR",
-            f"₹{avg_evar:,.0f}",
-            f"{customers_with_cost:,} customers have observed campaign cost",
-            COLOR_ALERT,
-        )
-
-    # ---------------------------------------------------------
-    # EXPOSURE RANKING
-    # ---------------------------------------------------------
-    st.markdown("<div style='height: 22px;'></div>", unsafe_allow_html=True)
-
-    exposure = economic.nlargest(15, "net_value_at_risk").copy()
-    exposure["customer_id"] = exposure["customer_id"].astype(str)
-
-    fig = px.bar(
-        exposure.sort_values("net_value_at_risk", ascending=True),
-        x="net_value_at_risk",
-        y="customer_id",
-        orientation="h",
-        text="net_value_at_risk",
-        color_discrete_sequence=[COLOR_PRIMARY],
-    )
-    fig = apply_chart_style(fig)
-    fig.update_layout(
-        xaxis_title="Net Value at Risk (₹)",
-        yaxis_title=None,
-        showlegend=False,
-        height=520,
-    )
-    fig.update_traces(
-        texttemplate="₹%{text:,.0f}",
-        textposition="outside",
-        marker_line_width=0,
-        textfont_color=COLOR_TEXT,
-    )
-    st.plotly_chart(fig, width="stretch")
-
-    # ---------------------------------------------------------
-    # VALUE VS CHURN RISK
-    # ---------------------------------------------------------
     st.divider()
-    st.subheader("Customer Value vs. Churn Probability")
-    st.caption(
-        "Bubble size represents Expected Value at Risk. This is an exposure view, "
-        "not a forecast of guaranteed revenue loss."
-    )
-
-    scatter_data = economic.copy()
-    scatter_data["economic_priority_band"] = pd.cut(
-        scatter_data["expected_value_at_risk"],
-        bins=[-float("inf"), scatter_data["expected_value_at_risk"].quantile(.5),
-              scatter_data["expected_value_at_risk"].quantile(.75),
-              float("inf")],
-        labels=["Lower", "Elevated", "Highest"],
-        duplicates="drop",
-    )
-
-    fig = px.scatter(
-        scatter_data,
-        x="customer_value",
-        y="churn_probability",
-        size="expected_value_at_risk",
-        color="economic_priority_band",
-        hover_data=[
-            "customer_id",
-            "retention_cost",
-            "expected_value_at_risk",
-            "net_value_at_risk",
-        ],
-        color_discrete_sequence=CHART_PALETTE,
-    )
-    fig = apply_chart_style(fig)
-    fig.update_layout(
-        xaxis_title="Historical Customer Value (₹)",
-        yaxis_title="Churn Probability",
-        yaxis_tickformat=".0%",
-        height=500,
-        legend_title="Economic Exposure",
-    )
-    st.plotly_chart(fig, width="stretch")
-
-    # ---------------------------------------------------------
-    # RETENTION COST BY CAMPAIGN TYPE
-    # ---------------------------------------------------------
-    st.divider()
-    st.subheader("Historical Retention Cost by Campaign Type")
-    st.caption(
-        "Observed campaign costs by type. These costs are a historical proxy and "
-        "should not be interpreted as the cost of a future intervention."
-    )
-
-    retention_cost_for_display = calculate_retention_cost(campaigns).copy()
-    campaign_cost_by_type = (
-        retention_cost_for_display.groupby("campaign_type", as_index=False)["retention_cost"]
-        .sum()
-        .sort_values("retention_cost", ascending=True)
-    )
-
-    if campaign_cost_by_type.empty:
-        st.info("No campaign cost data is available.")
+    st.subheader("Customer Exposure")
+    if known.empty:
+        st.info("No customers have sufficient recorded spending history for an estimate.")
     else:
-        fig = px.bar(
-            campaign_cost_by_type,
-            x="retention_cost",
-            y="campaign_type",
-            orientation="h",
-            text="retention_cost",
-            color_discrete_sequence=[COLOR_SECONDARY],
-        )
+        top = known.nlargest(20, "revenue_exposure_90d").copy()
+        fig = px.bar(top.sort_values("revenue_exposure_90d"), x="revenue_exposure_90d",
+                     y="customer_id", orientation="h", color_discrete_sequence=[COLOR_PRIMARY])
         fig = apply_chart_style(fig)
-        fig.update_layout(
-            xaxis_title="Historical Retention Cost (₹)",
-            yaxis_title=None,
-            showlegend=False,
-            height=380,
-        )
-        fig.update_traces(
-            texttemplate="₹%{text:,.0f}",
-            textposition="outside",
-            marker_line_width=0,
-            textfont_color=COLOR_TEXT,
-        )
+        fig.update_layout(xaxis_title="90-day revenue exposure proxy (₹)", yaxis_title=None, height=500)
         st.plotly_chart(fig, width="stretch")
+        columns = ["customer_id", "observation_date", "churn_probability", "future_value_estimate_90d",
+                   "future_value_data_status", "revenue_exposure_90d", "economic_priority_tier", "historical_campaign_cost"]
+        table = top[columns].copy()
+        table.columns = ["Customer ID", "Observation date", "Churn probability", "90-day spend estimate",
+                         "History status", "90-day exposure proxy", "Relative priority", "Historical campaign spend"]
+        render_themed_table(table)
+        st.divider()
+        st.subheader("Estimated Spend vs Churn Probability")
+        st.caption("Bubble size shows the 90-day exposure proxy. Values are heuristic estimates.")
+        scatter = known.copy()
+        scatter["bubble_size"] = scatter["revenue_exposure_90d"].clip(lower=0)
+        if scatter["bubble_size"].max() > 0:
+            fig = px.scatter(scatter, x="future_value_estimate_90d", y="churn_probability",
+                             size="bubble_size", hover_data=["customer_id", "future_value_data_status",
+                                                            "historical_campaign_cost"],
+                             color_discrete_sequence=[COLOR_PRIMARY])
+            fig = apply_chart_style(fig)
+            fig.update_layout(xaxis_title="Estimated 90-day spend (₹)", yaxis_title="Churn probability")
+            st.plotly_chart(fig, width="stretch")
+        else:
+            st.info("All available exposure estimates are zero.")
 
-    # ---------------------------------------------------------
-    # CUSTOMER ECONOMIC PROFILE
-    # ---------------------------------------------------------
     st.divider()
-    st.subheader("Top Customer Economic Exposure")
-    st.caption(
-        "Customers ranked by Net Value at Risk. Higher values indicate greater "
-        "relative economic exposure after observed retention cost."
+    st.subheader("Historical Campaign Spend")
+    st.caption("Campaign costs are summed through each customer's observation date and are not subtracted from exposure.")
+    dated_campaigns = campaigns.copy()
+    dated_campaigns["customer_id"] = dated_campaigns["customer_id"].astype("string").str.strip()
+    dated_campaigns["campaign_date"] = parse_project_dates(dated_campaigns["campaign_date"])
+    dated_campaigns = dated_campaigns.merge(
+        economic[["customer_id", "observation_date"]], on="customer_id", how="inner"
     )
+    dated_campaigns = dated_campaigns[dated_campaigns["campaign_date"] <= dated_campaigns["observation_date"]]
+    if not dated_campaigns.empty and "campaign_type" in dated_campaigns:
+        by_type = dated_campaigns.groupby("campaign_type", as_index=False)["campaign_cost"].sum()
+        fig = px.bar(by_type.sort_values("campaign_cost"), x="campaign_cost", y="campaign_type",
+                     orientation="h", color_discrete_sequence=[COLOR_SECONDARY])
+        fig = apply_chart_style(fig)
+        fig.update_layout(xaxis_title="Historical campaign spend (₹)", yaxis_title=None)
+        st.plotly_chart(fig, width="stretch")
+    render_themed_table(economic[["customer_id", "observation_date", "historical_campaign_cost"]]
+                        .sort_values("historical_campaign_cost", ascending=False).head(20))
 
-    table = economic.nlargest(20, "net_value_at_risk")[
-        [
-            "customer_id",
-            "customer_value",
-            "churn_probability",
-            "retention_cost",
-            "expected_value_at_risk",
-            "net_value_at_risk",
-        ]
-    ].copy()
 
-    table["customer_value"] = table["customer_value"].map(lambda x: f"₹{x:,.0f}")
-    table["churn_probability"] = table["churn_probability"].map(
-        lambda x: f"{x:.1%}"
-    )
-    table["retention_cost"] = table["retention_cost"].map(lambda x: f"₹{x:,.0f}")
-    table["expected_value_at_risk"] = table["expected_value_at_risk"].map(
-        lambda x: f"₹{x:,.0f}"
-    )
-    table["net_value_at_risk"] = table["net_value_at_risk"].map(
-        lambda x: f"₹{x:,.0f}"
-    )
-
-    table.columns = [
-        "Customer ID",
-        "Customer Value",
-        "Churn Probability",
-        "Retention Cost",
-        "Expected Value at Risk",
-        "Net Value at Risk",
-    ]
-
-    render_themed_table(table)
-
-    st.markdown("<div style='height: 12px;'></div>", unsafe_allow_html=True)
-    st.info(
-        "Interpretation: Expected Value at Risk is a probability-weighted economic "
-        "exposure, not guaranteed revenue loss, revenue saved, ROI, or a causal "
-        "estimate of campaign impact. Historical campaign cost is used here as a "
-        "cost proxy."
-    )
-
-# =========================================================
-# MAIN APPLICATION
-# =========================================================
 
 def _set_page(page_name):
     """Set the active application page and rerun the Streamlit app."""
