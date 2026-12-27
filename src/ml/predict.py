@@ -7,7 +7,9 @@ from src.ml.prepare_dataset import prepare_features
 from src.ml.risk import assign_risk_levels
 
 
-MODEL_PATH = "models/random_forest.joblib"
+from config import MODEL_DIR
+
+MODEL_PATH = MODEL_DIR / "random_forest.joblib"
 
 
 def save_model(model, model_path):

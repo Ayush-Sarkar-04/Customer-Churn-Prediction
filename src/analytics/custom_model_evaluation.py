@@ -1,16 +1,15 @@
 import json
 from pathlib import Path
 
-import joblib
 import pandas as pd
 
 from src.analytics.segmentation import assign_customer_segments
 from src.features.feature_engineering import build_customer_features
 from src.data.dates import parse_project_dates
+from src.ml.predict import MODEL_PATH, load_model
 from src.ml.prepare_dataset import FEATURE_COLUMNS
 
 
-MODEL_PATH = Path("models/random_forest.joblib")
 DEFAULT_FUTURE_WINDOW_DAYS = 90
 
 
@@ -182,7 +181,7 @@ def build_custom_model_evaluation(
     if not model_path.exists():
         raise FileNotFoundError(f"Saved model not found: {model_path}")
 
-    model = joblib.load(model_path)
+    model = load_model(model_path)
 
     if not hasattr(model, "predict_proba"):
         raise ValueError("Saved model does not provide predict_proba.")

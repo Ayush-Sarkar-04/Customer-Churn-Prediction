@@ -3,8 +3,10 @@ import os
 
 import pandas as pd
 
+from config import TRAINING_DATA_DIR
 
-DEFAULT_DATASET_PATH = "data/training/customer_features.csv"
+
+DEFAULT_DATASET_PATH = TRAINING_DATA_DIR / "customer_features.csv"
 TARGET_COLUMN = "churn"
 
 DATASET_COLUMNS = [
@@ -29,8 +31,8 @@ DATASET_COLUMNS = [
     "churn",
 ]
 
-# The current file's header omits this label although each data row contains
-# 19 fields. The loader assigns the verified canonical names in memory only.
+# Older versions of the dataset omitted this label from the header.
+# Support those files without modifying them.
 LEGACY_HEADER_WITH_MISSING_CAMPAIGNS_REDEEMED = [
     name for name in DATASET_COLUMNS if name != "campaigns_redeemed"
 ]

@@ -1,4 +1,4 @@
-import joblib
+from src.ml.predict import MODEL_PATH, load_model
 import pandas as pd
 
 from src.ml.prepare_dataset import FEATURE_COLUMNS
@@ -59,7 +59,7 @@ def get_feature_importance(model, feature_names):
 
 
 def load_random_forest_feature_importance(
-    model_path="models/random_forest.joblib"
+    model_path=MODEL_PATH
 ):
     """
     Load the selected Random Forest model and return
@@ -69,7 +69,7 @@ def load_random_forest_feature_importance(
     approved ML feature schema.
     """
 
-    model = joblib.load(model_path)
+    model = load_model(model_path)
 
     return get_feature_importance(
         model,

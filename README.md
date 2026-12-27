@@ -201,6 +201,11 @@ excludes labels without a complete 90-day outcome window. The included
 run assumes complete transaction coverage through 27 August 2026.
 Verify that coverage date against your data source before retraining.
 
+The original feature CSV's missing header was repaired without changing its
+data rows. The metadata records the hash used during model training and the
+hash of the corrected file separately. The saved model was not retrained
+just for this header change.
+
 ```bash
 python -m src.ml.train --coverage-end 2026-08-27
 ```
@@ -463,6 +468,10 @@ Customer-Churn-Prediction/
  
 app/
 ├── app.py                          (Main Streamlit application)
+├── dashboard_components.py
+├── dashboard_data.py
+├── campaign_pages.py
+├── economic_intelligence_page.py
 ├── campaign_affinity_page.py
 ├── customer_search_page.py
 ├── data_quality_page.py
@@ -537,6 +546,7 @@ tests/
 .gitignore
 config.py
 requirements.txt
+requirements-dev.txt
 README.md
 ```
  
@@ -581,12 +591,18 @@ The repository includes a comprehensive automated test suite covering all major 
 - Streamlit page behavior
 - Visualization rendering
 - Data loading and caching
-**Total Test Coverage**: 201 passing automated tests
+The automated test count changes as tests are added or retired. Run the suite to see the current result.
  
-Run the complete test suite:
+Install the development dependencies and run the complete test suite:
+
 ```bash
-pytest -q
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
+
+GitHub Actions runs the suite on Python 3.10 and 3.12 on Linux and
+Python 3.10 on Windows. It also runs a training and inference smoke check
+on Python 3.12 after changes are pushed.
  
 ---
  
@@ -683,11 +699,11 @@ This project does not estimate:
 ---
  
 ## Documentation
- 
-Detailed technical documentation is available in:
- 
-`docs/PROJECT_DOCUMENTATION.docx` - Contains implementation history, methodology, testing evidence, and technical notes.
- 
+
+The file `docs/PROJECT DOCUMENTATION.docx` contains historical
+implementation notes and screenshots. Some sections predate the current
+model and economics. Use this README and the source code for current behavior.
+
 ---
  
 ## GitHub Repository

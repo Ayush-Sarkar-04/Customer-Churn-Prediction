@@ -70,3 +70,14 @@ def test_prepare_rejects_non_binary_churn():
     values["churn"] = [2]
     with pytest.raises(ValueError, match="binary"):
         prepare_ml_dataset(pd.DataFrame(values))
+
+
+def test_checked_in_dataset_has_canonical_header_and_expected_row_width():
+    import csv
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "data" / "training" / "customer_features.csv"
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        rows = csv.reader(handle)
+        assert next(rows) == DATASET_COLUMNS
+        assert all(len(row) == len(DATASET_COLUMNS) for row in rows)

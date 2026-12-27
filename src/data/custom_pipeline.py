@@ -1,17 +1,16 @@
 from pathlib import Path
 
-import joblib
 import pandas as pd
 
 from src.analytics.retention import calculate_retention_priority
 from src.analytics.segmentation import assign_customer_segments
 from src.features.feature_engineering import build_customer_features
 from src.data.dates import parse_project_dates
+from src.ml.predict import MODEL_PATH, load_model
 from src.ml.prepare_dataset import FEATURE_COLUMNS
 from src.ml.risk import assign_risk_levels
 
 
-MODEL_PATH = Path("models/random_forest.joblib")
 
 
 def _get_observation_date(transactions, campaigns):
@@ -238,7 +237,7 @@ def build_custom_customer_analytics(
             f"Saved model not found: {model_path}"
         )
 
-    model = joblib.load(model_path)
+    model = load_model(model_path)
 
     if not hasattr(model, "predict"):
         raise ValueError(

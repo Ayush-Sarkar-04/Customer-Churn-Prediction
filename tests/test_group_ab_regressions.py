@@ -99,7 +99,7 @@ def test_custom_evaluation_excludes_future_registrations(tmp_path, monkeypatch):
 
     model_path = tmp_path / "model.joblib"
     model_path.touch()
-    monkeypatch.setattr("src.analytics.custom_model_evaluation.joblib.load", lambda _: Model())
+    monkeypatch.setattr("src.ml.predict.joblib.load", lambda _: Model())
     customers = pd.DataFrame({"customer_id": [1, 2],
                               "registration_date": ["01-01-2024", "01-02-2026"]})
     tx = pd.DataFrame({"customer_id": [1, 2], "transaction_id": [1, 2],

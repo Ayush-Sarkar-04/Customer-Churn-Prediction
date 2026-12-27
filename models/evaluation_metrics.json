@@ -116,5 +116,7 @@
         46
       ]
     ]
-  }
+  },
+  "source_data_note": "The customer_features.csv SHA-256 records the file used for model training. Its header was later corrected without changing any data rows; only observation dates from the file are used during training.",
+  "current_header_corrected_sha256": "d6358011f0c5f00992e738ddbd8d2a36cf116950f2105b549bd28ab925873c06"
 }

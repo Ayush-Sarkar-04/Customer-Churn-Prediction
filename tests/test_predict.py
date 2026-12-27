@@ -125,3 +125,9 @@ def test_predict_customers():
     assert set(
         results["risk_level"].unique()
     ).issubset(valid_risk_levels)
+
+
+def test_default_model_path_works_outside_project_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    model = load_model()
+    assert hasattr(model, "predict_proba")
