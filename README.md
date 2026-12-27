@@ -318,6 +318,53 @@ and the result is a prioritization proxy, not a reliable financial forecast.
 
 ---
 
+## Targeting comparison backend
+
+Sprint 1 provides a backend comparison of churn risk and estimated 90-day
+revenue exposure. It returns two selected customer tables, each with ranks,
+scores, thresholds, observation dates, overlap flags and explanations. It does
+not add a new Streamlit page.
+
+```python
+import pandas as pd
+
+from src.analytics.customer import build_customer_analytics
+from src.analytics.targeting import Selection, compare_targeting_with_transactions
+from src.ml.prepare_dataset import load_ml_dataset
+
+features = load_ml_dataset("data/training/customer_features_asof.csv")
+analytics = build_customer_analytics(features)
+transactions = pd.read_csv("data/training/transactions.csv", dtype={"customer_id": "string"})
+
+comparison = compare_targeting_with_transactions(
+    analytics,
+    transactions,
+    risk=Selection("count", 100, minimum=50),  # minimum churn probability, percent
+    exposure=Selection("percentage", 10, minimum=1000),  # 10%, minimum exposure
+    segments=["At Risk", "Unknown"],  # None selects all segments
+)
+print(comparison["risk"]["summary"])
+print(comparison["exposure"]["summary"])
+print(comparison["overlap"])
+```
+
+Risk inputs are probabilities from 0 to 1. Risk thresholds and reported average
+probabilities use percentages from 0 to 100. Exposure amounts use the input
+currency. Each strategy applies segment and threshold filters before calculating
+a percentage. Positive scores are required, thresholds are inclusive, .5 rounds
+up and ties break by customer ID. If the requested count exceeds the number
+eligible, the result reports the shortfall. If either strategy has no eligible
+customers, the comparison raises `NoEligibleCustomers`.
+
+Only existing snapshot records on the selected date are compared. The default
+date is the latest in the supplied snapshot table. The current uploaded-data
+pipeline produces a latest-date snapshot. Earlier custom dates require saved,
+scored snapshots for those dates. Do not use a later-trained model's retrospective
+scores as evidence of performance available on an earlier date. Revenue exposure
+is a prioritization proxy and does not represent intervention savings.
+
+---
+
 ## Campaign Performance
  
 ### Funnel Metrics
