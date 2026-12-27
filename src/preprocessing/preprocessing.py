@@ -1,4 +1,5 @@
 import pandas as pd
+from src.data.dates import parse_project_dates
 
 
 def clean_column_names(df):
@@ -26,10 +27,7 @@ def convert_dates(df, date_columns):
     df = df.copy()
 
     for column in date_columns:
-        df[column] = pd.to_datetime(
-            df[column],
-            errors="coerce"
-        )
+        df[column] = parse_project_dates(df[column])
 
     return df
 

@@ -1,0 +1,120 @@
+{
+  "coverage_end": "2026-08-27",
+  "coverage_assumption": "Transaction coverage is assumed complete through coverage_end.",
+  "train_label_end": "2025-12-29",
+  "selected_model": "Random Forest (preselected dashboard model)",
+  "sklearn_version": "1.7.2",
+  "feature_columns": [
+    "customer_tenure",
+    "recency",
+    "frequency",
+    "monetary",
+    "average_bill",
+    "average_purchase_gap",
+    "campaigns_sent",
+    "previous_redemptions",
+    "campaigns_since_last_purchase"
+  ],
+  "source_sha256": {
+    "customers.csv": "664955cea0b944dbf5d29ae96dc7a4f393507f7f0b33745bf083edef2fb84962",
+    "transactions.csv": "f2b513abd92dffc76b165aec811f6de1a8234c6c56b32253b9fd3c249d9c2fb3",
+    "campaigns.csv": "9b882a6d5916b0403715baa1248c51fb525b66935c2c129b68d761cc8b8d6162",
+    "customer_features.csv": "952f52ab61614626fff0249ffbd9b0da530f69f3904962415b1a432cf6d92da1"
+  },
+  "partitions": {
+    "train": {
+      "rows": 3180,
+      "dates": [
+        "2024-03-31",
+        "2024-06-30",
+        "2024-09-30",
+        "2024-12-31",
+        "2025-03-31",
+        "2025-06-30",
+        "2025-09-30"
+      ]
+    },
+    "validation": {
+      "rows": 786,
+      "dates": [
+        "2025-12-31"
+      ]
+    },
+    "test": {
+      "rows": 870,
+      "dates": [
+        "2026-03-31"
+      ]
+    }
+  },
+  "validation": {
+    "Logistic Regression": {
+      "accuracy": 0.7417302798982188,
+      "precision": 0.2863070539419087,
+      "recall": 0.69,
+      "f1_score": 0.4046920821114369,
+      "roc_auc": 0.8049125364431486,
+      "confusion_matrix": [
+        [
+          514,
+          172
+        ],
+        [
+          31,
+          69
+        ]
+      ]
+    },
+    "Decision Tree": {
+      "accuracy": 0.851145038167939,
+      "precision": 0.4297520661157025,
+      "recall": 0.52,
+      "f1_score": 0.47058823529411764,
+      "roc_auc": 0.7134620991253645,
+      "confusion_matrix": [
+        [
+          617,
+          69
+        ],
+        [
+          48,
+          52
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.8994910941475827,
+      "precision": 0.6779661016949152,
+      "recall": 0.4,
+      "f1_score": 0.5031446540880503,
+      "roc_auc": 0.8606851311953353,
+      "confusion_matrix": [
+        [
+          667,
+          19
+        ],
+        [
+          60,
+          40
+        ]
+      ]
+    }
+  },
+  "test": {
+    "accuracy": 0.7965517241379311,
+    "precision": 0.7931034482758621,
+    "recall": 0.21800947867298578,
+    "f1_score": 0.3420074349442379,
+    "roc_auc": 0.8264209019841925,
+    "confusion_matrix": [
+      [
+        647,
+        12
+      ],
+      [
+        165,
+        46
+      ]
+    ]
+  }
+}

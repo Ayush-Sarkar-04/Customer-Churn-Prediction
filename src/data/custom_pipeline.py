@@ -6,6 +6,7 @@ import pandas as pd
 from src.analytics.retention import calculate_retention_priority
 from src.analytics.segmentation import assign_customer_segments
 from src.features.feature_engineering import build_customer_features
+from src.data.dates import parse_project_dates
 from src.ml.prepare_dataset import FEATURE_COLUMNS
 from src.ml.risk import assign_risk_levels
 
@@ -19,21 +20,13 @@ def _get_observation_date(transactions, campaigns):
     dates = []
 
     if "transaction_date" in transactions.columns:
-        transaction_dates = pd.to_datetime(
-            transactions["transaction_date"],
-            dayfirst=True,
-            errors="coerce",
-        )
+        transaction_dates = parse_project_dates(transactions["transaction_date"])
 
         if transaction_dates.notna().any():
             dates.append(transaction_dates.max())
 
     if "campaign_date" in campaigns.columns:
-        campaign_dates = pd.to_datetime(
-            campaigns["campaign_date"],
-            dayfirst=True,
-            errors="coerce",
-        )
+        campaign_dates = parse_project_dates(campaigns["campaign_date"])
 
         if campaign_dates.notna().any():
             dates.append(campaign_dates.max())
@@ -66,77 +59,6 @@ def _prepare_custom_features(
         transactions.copy(),
         campaigns.copy(),
         observation_date,
-    )
-
-    features = features.copy()
-
-    # ---------------------------------------------------------
-    # Calculate campaigns since last purchase
-    # ---------------------------------------------------------
-
-    transactions_copy = transactions.copy()
-    campaigns_copy = campaigns.copy()
-
-    transactions_copy["transaction_date"] = pd.to_datetime(
-        transactions_copy["transaction_date"],
-        dayfirst=True,
-        errors="coerce",
-    )
-
-    campaigns_copy["campaign_date"] = pd.to_datetime(
-        campaigns_copy["campaign_date"],
-        dayfirst=True,
-        errors="coerce",
-    )
-
-    last_purchase = (
-        transactions_copy
-        .groupby("customer_id")["transaction_date"]
-        .max()
-        .rename("last_purchase_date")
-    )
-
-    campaign_dates = campaigns_copy.merge(
-        last_purchase,
-        left_on="customer_id",
-        right_index=True,
-        how="left",
-    )
-
-    campaign_dates = campaign_dates[
-        campaign_dates["campaign_date"].notna()
-    ]
-
-    campaign_dates = campaign_dates[
-        campaign_dates["campaign_date"] <= observation_date
-    ]
-
-    campaigns_since_purchase = campaign_dates[
-        campaign_dates["last_purchase_date"].isna()
-        | (
-            campaign_dates["campaign_date"]
-            > campaign_dates["last_purchase_date"]
-        )
-    ]
-
-    campaigns_since_last_purchase = (
-        campaigns_since_purchase
-        .groupby("customer_id")
-        .size()
-        .rename("campaigns_since_last_purchase")
-    )
-
-    features = features.merge(
-        campaigns_since_last_purchase,
-        left_on="customer_id",
-        right_index=True,
-        how="left",
-    )
-
-    features["campaigns_since_last_purchase"] = (
-        features["campaigns_since_last_purchase"]
-        .fillna(0)
-        .astype(int)
     )
 
     return features, observation_date
@@ -242,11 +164,10 @@ def _unpack_custom_data(
             "campaigns must be a pandas DataFrame."
         )
 
-    return (
-        customers.copy(),
-        transactions.copy(),
-        campaigns.copy(),
-    )
+    frames = [frame.copy() for frame in (customers, transactions, campaigns)]
+    for frame in frames:
+        frame["customer_id"] = frame["customer_id"].astype("string").str.strip()
+    return tuple(frames)
 
 
 def build_custom_customer_analytics(
@@ -390,18 +311,7 @@ def build_custom_customer_analytics(
     # 7. Assign risk level
     # ---------------------------------------------------------
 
-    try:
-        # Supports versions where assign_risk_levels accepts
-        # both probability and prediction.
-        risk_levels = assign_risk_levels(
-            predictions_df["churn_probability"],
-            predictions_df["churn_prediction"],
-        )
-    except TypeError:
-        # Supports the current probability-only implementation.
-        risk_levels = assign_risk_levels(
-            predictions_df["churn_probability"]
-        )
+    risk_levels = assign_risk_levels(predictions_df["churn_probability"])
 
     predictions_df["risk_level"] = risk_levels
 

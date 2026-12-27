@@ -35,21 +35,12 @@ LEGACY_HEADER_WITH_MISSING_CAMPAIGNS_REDEEMED = [
     name for name in DATASET_COLUMNS if name != "campaigns_redeemed"
 ]
 
+# Click and delivery outcomes have no event timestamps in the source schema.
+# Keep them for descriptive analytics, outside the historical model features.
 FEATURE_COLUMNS = [
-    "customer_tenure",
-    "recency",
-    "frequency",
-    "monetary",
-    "average_bill",
-    "average_purchase_gap",
-    "campaigns_delivered",
-    "campaigns_sent",
-    "campaigns_clicked",
-    "previous_redemptions",
-    "delivery_rate",
-    "click_rate",
-    "redemption_rate",
-    "campaigns_since_last_purchase",
+    "customer_tenure", "recency", "frequency", "monetary",
+    "average_bill", "average_purchase_gap", "campaigns_sent",
+    "previous_redemptions", "campaigns_since_last_purchase",
 ]
 
 
@@ -108,27 +99,25 @@ def load_ml_dataset(path=DEFAULT_DATASET_PATH):
     return df
 
 
-def prepare_ml_dataset(df):
-    """Select the existing 14 ML features and validate the churn target."""
+def prepare_features(df):
+    """Validate inference features without requiring labels or losing row identity."""
     if not isinstance(df, pd.DataFrame):
         raise TypeError("df must be a pandas DataFrame")
+    missing = [column for column in FEATURE_COLUMNS if column not in df]
+    if missing:
+        raise ValueError("Missing required columns: " + ", ".join(missing))
+    X = df[FEATURE_COLUMNS].apply(pd.to_numeric, errors="coerce")
+    import numpy as np
+    if not np.isfinite(X.to_numpy(dtype=float)).all():
+        raise ValueError("Model features contain missing or non-finite numeric values")
+    return X
 
-    data = df.copy()
-    required_columns = FEATURE_COLUMNS + [TARGET_COLUMN]
-    missing_columns = [
-        column for column in required_columns if column not in data.columns
-    ]
-    if missing_columns:
-        raise ValueError(
-            "Missing required columns: " + ", ".join(missing_columns)
-        )
 
-    X = data[FEATURE_COLUMNS].copy().apply(pd.to_numeric, errors="coerce")
-    y = pd.to_numeric(data[TARGET_COLUMN], errors="coerce")
-    valid_rows = X.notna().all(axis=1) & y.notna()
-    X = X.loc[valid_rows].reset_index(drop=True)
-    y = y.loc[valid_rows].reset_index(drop=True)
-
+def prepare_ml_dataset(df):
+    X = prepare_features(df)
+    if TARGET_COLUMN not in df:
+        raise ValueError("Missing required column: churn")
+    y = pd.to_numeric(df[TARGET_COLUMN], errors="coerce")
     if not y.isin([0, 1]).all():
         raise ValueError("Churn target must contain only binary values 0 and 1")
     return X, y.astype(int)

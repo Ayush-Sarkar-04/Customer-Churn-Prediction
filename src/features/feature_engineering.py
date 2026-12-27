@@ -1,33 +1,24 @@
+from src.data.dates import parse_project_date
 import pandas as pd
 
 
-def _parse_dates(series):
-    """
-    Safely parse dates that may appear in either:
-    - YYYY-MM-DD
-    - DD-MM-YYYY
+from src.data.dates import parse_project_dates as _parse_dates
 
-    Invalid dates are converted to NaT.
-    """
 
-    # First try the standard YYYY-MM-DD format
-    result = pd.to_datetime(
-        series,
-        format="%Y-%m-%d",
-        errors="coerce"
-    )
-
-    # For values that were not parsed, try DD-MM-YYYY
-    missing = result.isna()
-
-    if missing.any():
-        result.loc[missing] = pd.to_datetime(
-            series.loc[missing],
-            format="%d-%m-%Y",
-            errors="coerce"
-        )
-
-    return result
+def campaigns_since_last_purchase(transactions, campaigns, observation_date):
+    """Count sent campaigns after the last purchase known at the observation date."""
+    tx = transactions.copy()
+    cp = campaigns.copy()
+    tx["transaction_date"] = _parse_dates(tx["transaction_date"])
+    cp["campaign_date"] = _parse_dates(cp["campaign_date"])
+    tx = tx[tx["transaction_date"] <= observation_date]
+    last = tx.groupby("customer_id")["transaction_date"].max().rename("last_purchase_date")
+    cp = cp[cp["campaign_date"] <= observation_date]
+    if "sent" in cp:
+        cp = cp[cp["sent"] == 1]
+    cp = cp.merge(last, left_on="customer_id", right_index=True, how="left")
+    cp = cp[cp["last_purchase_date"].isna() | (cp["campaign_date"] > cp["last_purchase_date"])]
+    return cp.groupby("customer_id").size().rename("campaigns_since_last_purchase")
 
 
 def calculate_customer_tenure(df):
@@ -81,7 +72,7 @@ def calculate_rfm_features(transactions_df, observation_date):
     )
 
     # Convert observation date
-    observation_date = pd.to_datetime(observation_date)
+    observation_date = parse_project_date(observation_date)
 
     # Prevent future-data leakage
     transactions = transactions[
@@ -155,13 +146,20 @@ def calculate_campaign_features(campaigns_df, observation_date):
     )
 
     # Convert observation date
-    observation_date = pd.to_datetime(observation_date)
+    observation_date = parse_project_date(observation_date)
 
     # Keep only campaigns available at the observation date
     campaigns = campaigns[
         campaigns["campaign_date"] <= observation_date
     ].copy()
 
+    if "redemption_date" in campaigns:
+        redemption_dates = _parse_dates(campaigns["redemption_date"])
+        campaigns["redeemed"] = ((campaigns["redeemed"] == 1)
+                                 & (redemption_dates <= observation_date)).astype(int)
+
+    # Delivery and click counts are descriptive final outcomes when timestamps
+    # are unavailable. They are excluded from the model feature schema.
     # Calculate campaign activity for each customer
     engagement = (
         campaigns
@@ -233,14 +231,16 @@ def calculate_previous_redemptions(campaigns_df, observation_date):
     campaigns["redemption_date"] = _parse_dates(
         campaigns["redemption_date"]
     )
+    campaigns["campaign_date"] = _parse_dates(campaigns["campaign_date"])
 
     # Convert observation date
-    observation_date = pd.to_datetime(observation_date)
+    observation_date = parse_project_date(observation_date)
 
     # Keep only actual redemptions that happened
     # on or before the observation date
     campaigns = campaigns[
         (campaigns["redeemed"] == 1)
+        & (campaigns["campaign_date"] <= observation_date)
         & (campaigns["redemption_date"] <= observation_date)
     ].copy()
 
@@ -277,7 +277,7 @@ def build_customer_features(
     customers = customers_df.copy()
 
     # Convert observation date
-    observation_date = pd.to_datetime(observation_date)
+    observation_date = parse_project_date(observation_date)
 
     # --------------------------------------------------
     # 1. CUSTOMER TENURE
@@ -343,6 +343,10 @@ def build_customer_features(
         how="left"
     )
 
+    since = campaigns_since_last_purchase(transactions_df, campaigns_df, observation_date)
+    result = result.merge(since, left_on="customer_id", right_index=True, how="left")
+    result["campaigns_since_last_purchase"] = result["campaigns_since_last_purchase"].fillna(0).astype(int)
+
     # --------------------------------------------------
     # 6. FILL FEATURES FOR CUSTOMERS WITH NO ACTIVITY
     # --------------------------------------------------
@@ -370,5 +374,8 @@ def build_customer_features(
     # --------------------------------------------------
     # 7. RETURN FINAL FEATURE TABLE
     # --------------------------------------------------
+
+    no_purchases = result["frequency"] == 0
+    result.loc[no_purchases, "recency"] = result.loc[no_purchases, "customer_tenure"] + 1
 
     return result

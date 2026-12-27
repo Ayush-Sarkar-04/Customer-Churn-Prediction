@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pandas as pd
+from src.data.dates import parse_project_dates
 import plotly.express as px
 import streamlit as st
 
@@ -116,11 +117,7 @@ def build_economic_dataset(customer_analytics, transactions, campaigns):
     if "transaction_date" not in transactions_for_value.columns:
         raise ValueError("Transactions must contain transaction_date.")
 
-    parsed_transaction_dates = pd.to_datetime(
-        transactions_for_value["transaction_date"],
-        dayfirst=True,
-        errors="raise",
-    )
+    parsed_transaction_dates = parse_project_dates(transactions_for_value["transaction_date"])
     transactions_for_value["transaction_date"] = parsed_transaction_dates.dt.strftime(
         "%Y-%m-%d"
     )

@@ -45,6 +45,7 @@ from data_upload_page import (
 )
 from model_diagnostics_page import render_model_diagnostics_page
 
+from src.data.dates import parse_project_dates
 from src.analytics.customer import build_customer_analytics
 from src.analytics.campaign_affinity import (
     calculate_campaign_affinity,
@@ -528,7 +529,7 @@ st.markdown(THEME_CSS, unsafe_allow_html=True)
 CUSTOMERS_PATH = PROJECT_ROOT / "data" / "training" / "customers.csv"
 TRANSACTIONS_PATH = PROJECT_ROOT / "data" / "training" / "transactions.csv"
 CAMPAIGNS_PATH = PROJECT_ROOT / "data" / "training" / "campaigns.csv"
-FEATURES_PATH = PROJECT_ROOT / "data" / "training" / "customer_features.csv"
+FEATURES_PATH = PROJECT_ROOT / "data" / "training" / "customer_features_asof.csv"
 MODEL_PATH = PROJECT_ROOT / "models" / "random_forest.joblib"
 
 
@@ -702,11 +703,7 @@ def prepare_customer_search_data(customer_analytics, customers=None):
                 "Customer analytics must contain observation_date"
             )
 
-    result["observation_date"] = pd.to_datetime(
-        result["observation_date"],
-        errors="coerce",
-        dayfirst=True,
-    )
+    result["observation_date"] = parse_project_dates(result["observation_date"])
 
     if result["observation_date"].isna().all():
         raise ValueError(
@@ -2072,11 +2069,7 @@ def build_economic_intelligence_data(customer_analytics, transactions, campaigns
     if "transaction_date" not in transactions_for_value.columns:
         raise ValueError("Transactions must contain transaction_date.")
 
-    transaction_dates = pd.to_datetime(
-        transactions_for_value["transaction_date"],
-        dayfirst=True,
-        errors="raise",
-    )
+    transaction_dates = parse_project_dates(transactions_for_value["transaction_date"])
     transactions_for_value["transaction_date"] = transaction_dates.dt.strftime(
         "%Y-%m-%d"
     )

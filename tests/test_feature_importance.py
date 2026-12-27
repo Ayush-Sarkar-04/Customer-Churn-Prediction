@@ -1,3 +1,4 @@
+from src.ml.prepare_dataset import FEATURE_COLUMNS
 import pandas as pd
 import pytest
 
@@ -149,9 +150,9 @@ def test_load_random_forest_feature_importance():
         "importance",
     ]
 
-    assert len(result) == 14
+    assert len(result) == len(FEATURE_COLUMNS)
 
-    assert result["rank"].tolist() == list(range(1, 15))
+    assert result["rank"].tolist() == list(range(1, len(FEATURE_COLUMNS) + 1))
 
     assert result["importance"].between(0, 1).all()
 

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import joblib
@@ -5,6 +6,7 @@ import pandas as pd
 
 from src.analytics.segmentation import assign_customer_segments
 from src.features.feature_engineering import build_customer_features
+from src.data.dates import parse_project_dates
 from src.ml.prepare_dataset import FEATURE_COLUMNS
 
 
@@ -13,58 +15,7 @@ DEFAULT_FUTURE_WINDOW_DAYS = 90
 
 
 def _parse_dates(series):
-    return pd.to_datetime(series, dayfirst=True, errors="coerce")
-
-
-def _add_campaigns_since_last_purchase(features, transactions, campaigns, observation_date):
-    result = features.copy()
-    tx = transactions.copy()
-    cp = campaigns.copy()
-
-    tx["transaction_date"] = _parse_dates(tx["transaction_date"])
-    cp["campaign_date"] = _parse_dates(cp["campaign_date"])
-
-    last_purchase = (
-        tx.groupby("customer_id")["transaction_date"]
-        .max()
-        .rename("last_purchase_date")
-    )
-
-    campaign_dates = cp.merge(
-        last_purchase,
-        left_on="customer_id",
-        right_index=True,
-        how="left",
-    )
-
-    campaign_dates = campaign_dates[
-        campaign_dates["campaign_date"].notna()
-        & (campaign_dates["campaign_date"] <= observation_date)
-    ]
-
-    campaigns_since_purchase = campaign_dates[
-        campaign_dates["last_purchase_date"].isna()
-        | (campaign_dates["campaign_date"] > campaign_dates["last_purchase_date"])
-    ]
-
-    counts = (
-        campaigns_since_purchase.groupby("customer_id")
-        .size()
-        .rename("campaigns_since_last_purchase")
-    )
-
-    result = result.merge(
-        counts,
-        left_on="customer_id",
-        right_index=True,
-        how="left",
-    )
-
-    result["campaigns_since_last_purchase"] = (
-        result["campaigns_since_last_purchase"].fillna(0).astype(int)
-    )
-
-    return result
+    return parse_project_dates(series)
 
 
 def _build_features_at_observation(
@@ -79,13 +30,6 @@ def _build_features_at_observation(
         campaigns.copy(),
         observation_date,
     )
-    features = _add_campaigns_since_last_purchase(
-        features,
-        transactions,
-        campaigns,
-        observation_date,
-    )
-
     missing_features = [
         column for column in FEATURE_COLUMNS if column not in features.columns
     ]
@@ -130,9 +74,9 @@ def _calculate_future_90d_outcomes(
         & (tx["transaction_date"] <= future_end)
     ]
 
-    future_counts = future_tx.groupby("customer_id").size()
+    future_counts = future_tx.groupby(future_tx["customer_id"].astype("string").str.strip()).size()
 
-    outcomes = pd.DataFrame({"customer_id": pd.Series(customer_ids).astype(str)})
+    outcomes = pd.DataFrame({"customer_id": pd.Series(customer_ids).astype("string").str.strip()})
     outcomes["future_90d_purchases"] = (
         outcomes["customer_id"]
         .map(future_counts)
@@ -199,11 +143,33 @@ def build_custom_model_evaluation(
         days=future_window_days
     )
 
+    metadata_path = Path(model_path).with_name("evaluation_metrics.json")
+    if metadata_path.exists():
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        cutoff = metadata.get("train_label_end")
+        if cutoff and observation_date < pd.Timestamp(cutoff):
+            raise ValueError(
+                "The evaluation date precedes the model's training-label cutoff. "
+                "Provide a later observation period for temporal evaluation."
+            )
+
     if observation_date < transaction_dates.min():
         raise ValueError(
             "Custom data does not contain enough transaction history "
             "for a complete evaluation window."
         )
+
+    if "registration_date" not in customers:
+        raise ValueError("Customers are missing registration_date.")
+    registration = _parse_dates(customers["registration_date"])
+    customers = customers.loc[registration.notna() & (registration <= observation_date)].copy()
+    if customers.empty:
+        raise ValueError("No customers were registered by the evaluation date.")
+    customers["customer_id"] = customers["customer_id"].astype("string").str.strip()
+    transactions = transactions.copy()
+    campaigns = campaigns.copy()
+    transactions["customer_id"] = transactions["customer_id"].astype("string").str.strip()
+    campaigns["customer_id"] = campaigns["customer_id"].astype("string").str.strip()
 
     features = _build_features_at_observation(
         customers,
@@ -246,10 +212,11 @@ def build_custom_model_evaluation(
         ["customer_id", "recency", "frequency", "monetary"]
     ].copy()
 
-    try:
+    if len(segmentation_input) < 5:
+        from src.data.custom_pipeline import _assign_segments
+        segmentation = _assign_segments(segmentation_input)
+    else:
         segmentation = assign_customer_segments(segmentation_input)
-    except Exception:
-        segmentation = pd.DataFrame()
 
     if not segmentation.empty and "customer_segment" in segmentation.columns:
         segment_columns = [

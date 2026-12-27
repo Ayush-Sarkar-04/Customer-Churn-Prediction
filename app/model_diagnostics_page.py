@@ -158,38 +158,22 @@ def _prepare_evaluation(customer_data, data_mode):
         if not required_custom_data.issubset(custom_data):
             return pd.DataFrame()
 
-        return _build_custom_evaluation(
-            custom_data["customers"],
-            custom_data["transactions"],
-            custom_data["campaigns"],
-        )
+        try:
+            return _build_custom_evaluation(
+                custom_data["customers"],
+                custom_data["transactions"],
+                custom_data["campaigns"],
+            )
+        except ValueError as exc:
+            st.warning(str(exc))
+            return pd.DataFrame()
 
-    required = {
-        "customer_id",
-        "observation_date",
-        "churn",
-        "churn_probability",
-        "customer_segment",
-    }
-    missing = required - set(customer_data.columns)
-    if missing:
+    # Demo diagnostics use the untouched temporal test cohort only.
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "models" / "evaluation_predictions.csv"
+    if not path.exists():
         return pd.DataFrame()
-
-    evaluation = customer_data.copy()
-    evaluation["customer_id"] = evaluation["customer_id"].astype(str).str.strip()
-    evaluation["observation_date"] = pd.to_datetime(
-        evaluation["observation_date"], errors="coerce", dayfirst=True
-    )
-    evaluation["churn"] = pd.to_numeric(evaluation["churn"], errors="coerce")
-    evaluation["churn_probability"] = pd.to_numeric(
-        evaluation["churn_probability"], errors="coerce"
-    )
-
-    evaluation = evaluation.dropna(
-        subset=["observation_date", "churn", "churn_probability", "customer_segment"]
-    ).copy()
-    evaluation["churn"] = evaluation["churn"].astype(int)
-    return evaluation
+    return pd.read_csv(path, dtype={"customer_id": "string"})
 
 
 def _run_threshold_backend(y_true, y_prob):

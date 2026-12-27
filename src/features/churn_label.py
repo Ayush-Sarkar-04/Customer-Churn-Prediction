@@ -1,4 +1,6 @@
+from src.data.dates import parse_project_date
 import pandas as pd
+from src.data.dates import parse_project_dates
 
 
 def calculate_future_90_day_purchases(
@@ -15,13 +17,10 @@ def calculate_future_90_day_purchases(
     transactions = transactions_df.copy()
 
     # Convert transaction dates
-    transactions["transaction_date"] = pd.to_datetime(
-        transactions["transaction_date"],
-        errors="coerce"
-    )
+    transactions["transaction_date"] = parse_project_dates(transactions["transaction_date"])
 
     # Convert observation date
-    observation_date = pd.to_datetime(observation_date)
+    observation_date = parse_project_date(observation_date)
 
     # Define the 90-day future period
     future_end_date = observation_date + pd.Timedelta(days=90)

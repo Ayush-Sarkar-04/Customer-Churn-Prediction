@@ -2,6 +2,7 @@ import html
 import textwrap
 
 import pandas as pd
+from src.data.dates import parse_project_date
 import streamlit as st
 
 from config import (
@@ -52,7 +53,7 @@ def _format_date(value):
     value = _safe(value)
     if value == "—":
         return "—"
-    parsed = pd.to_datetime(value, errors="coerce", dayfirst=True)
+    parsed = parse_project_date(value)
     if pd.isna(parsed):
         return str(value)
     return parsed.strftime("%d %b %Y")

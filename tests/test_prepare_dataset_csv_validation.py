@@ -56,12 +56,12 @@ def test_validate_rejects_wrong_row_width(tmp_path):
         _validate_csv_width(path)
 
 
-def test_prepare_uses_exact_14_feature_contract():
+def test_prepare_uses_current_feature_contract():
     values = {column: [1] for column in FEATURE_COLUMNS}
     values["churn"] = [1]
     X, y = prepare_ml_dataset(pd.DataFrame(values))
     assert list(X.columns) == FEATURE_COLUMNS
-    assert X.shape == (1, 14)
+    assert X.shape == (1, len(FEATURE_COLUMNS))
     assert y.tolist() == [1]
 
 

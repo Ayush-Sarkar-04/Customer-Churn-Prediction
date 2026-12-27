@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pandas as pd
+from src.data.dates import parse_project_dates
 
 
 CAMPAIGN_OUTCOME_COLUMNS = [
@@ -175,10 +176,9 @@ def _prepare_campaign_outcomes(
 
     df = df.copy()
 
-    df["campaign_date"] = pd.to_datetime(
-        df["campaign_date"],
-        errors="raise",
-    )
+    df["campaign_date"] = parse_project_dates(df["campaign_date"])
+    if df["campaign_date"].isna().any():
+        raise ValueError("Invalid campaign_date")
 
     numeric_columns = [
         "campaign_cost",
@@ -211,10 +211,9 @@ def _prepare_experiment(
 
     df = df.copy()
 
-    df["experiment_date"] = pd.to_datetime(
-        df["experiment_date"],
-        errors="raise",
-    )
+    df["experiment_date"] = parse_project_dates(df["experiment_date"])
+    if df["experiment_date"].isna().any():
+        raise ValueError("Invalid experiment_date")
 
     numeric_columns = [
         "eligible",

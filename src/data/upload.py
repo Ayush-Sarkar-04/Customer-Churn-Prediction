@@ -72,7 +72,11 @@ def _read_csv(
         return None, errors
 
     try:
-        df = pd.read_csv(BytesIO(file_bytes))
+        df = pd.read_csv(BytesIO(file_bytes), dtype={
+            "customer_id": "string", "transaction_id": "string", "campaign_id": "string"
+        })
+        if "customer_id" in df:
+            df["customer_id"] = df["customer_id"].str.strip()
     except Exception as exc:
         return None, [
             f"{dataset_name}: unable to read CSV file: {exc}"

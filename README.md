@@ -175,43 +175,49 @@ The model estimates the probability that a customer will fail to make a purchase
  
 ## Machine Learning Models
  
-### Models Evaluated
- 
-Three supervised models were trained and evaluated:
- 
-**Logistic Regression**
-- Accuracy: 77.87%
-- Precision: 42.51%
-- Recall: 68.16%
-- F1-Score: 52.36%
-- ROC-AUC: 0.8172
-**Decision Tree**
-- Accuracy: 83.55%
-- Precision: 53.72%
-- Recall: 56.42%
-- F1-Score: 55.04%
-- ROC-AUC: 0.7293
-**Random Forest (Selected)**
-- Accuracy: 89.33%
-- Precision: 86.00%
-- Recall: 48.04%
-- F1-Score: 61.65%
-- ROC-AUC: 0.8639
-### Why Random Forest?
- 
-Random Forest was selected based on the highest ROC-AUC score (0.8639) among all evaluated models.
- 
-### Confusion Matrix (Random Forest)
- 
+### Temporal evaluation
+
+The Random Forest is the preselected dashboard model. Logistic Regression,
+Decision Tree and Random Forest are compared on the validation period.
+The saved forest is evaluated on the untouched 31 March 2026 test cohort.
+
+| Test metric | Random Forest |
+|---|---:|
+| Accuracy | 79.66% |
+| Precision | 79.31% |
+| Recall | 21.80% |
+| F1 | 34.20% |
+| ROC-AUC | 0.8264 |
+
+Confusion matrix at the model's default threshold
+
+```text
+TN: 647   FP: 12
+FN: 165   TP: 46
 ```
-True Negatives:  810
-False Positives:  14
-False Negatives:  93
-True Positives:   86
+
+The training workflow rebuilds as-of features from the raw CSVs, uses the
+original feature table only for its quarterly observation schedule, and
+excludes labels without a complete 90-day outcome window. The included
+run assumes complete transaction coverage through 27 August 2026.
+Verify that coverage date against your data source before retraining.
+
+```bash
+python -m src.ml.train --coverage-end 2026-08-27
 ```
- 
+
+Training and validation labels must mature before the next partition starts.
+The model excludes click and delivery features because the input schema lacks
+event timestamps for them. Redemptions use their recorded redemption dates.
+The generated `customer_features_asof.csv` retains immature cohorts for
+prediction with blank targets. Demo diagnostics read only the saved temporal
+test predictions in `models/evaluation_predictions.csv`. Full metrics, source
+hashes, split dates and the scikit-learn version are in
+`models/evaluation_metrics.json`. Custom diagnostics require sufficient
+history and a date after the training-label cutoff.
+
 ---
- 
+
 ## Risk Classification
  
 ### Churn Risk Levels

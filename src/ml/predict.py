@@ -3,7 +3,7 @@ import os
 import joblib
 import pandas as pd
 
-from src.ml.prepare_dataset import prepare_ml_dataset
+from src.ml.prepare_dataset import prepare_features
 from src.ml.risk import assign_risk_levels
 
 
@@ -91,7 +91,7 @@ def predict_customers(df, model_path=MODEL_PATH):
     # 1. Prepare ML features
     # ---------------------------------------------------------
 
-    X, _ = prepare_ml_dataset(df)
+    X = prepare_features(df)
 
     # ---------------------------------------------------------
     # 2. Generate predictions
@@ -106,7 +106,7 @@ def predict_customers(df, model_path=MODEL_PATH):
     # 3. Align customer IDs with prepared rows
     # ---------------------------------------------------------
 
-    prepared_df = df.iloc[X.index].copy()
+    prepared_df = df.copy()
 
     results = pd.DataFrame({
         "customer_id": prepared_df["customer_id"].values,

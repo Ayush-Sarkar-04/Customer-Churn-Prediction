@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 
 
@@ -5,37 +6,7 @@ import pandas as pd
 # Date Parsing Helper
 # =========================================================
 
-def parse_project_dates(series):
-    """
-    Parse dates using the date formats supported by the project.
-
-    Supported formats:
-    - DD-MM-YYYY
-    - YYYY-MM-DD
-
-    Invalid values are returned as NaT.
-    """
-
-    values = series.astype("string").str.strip()
-
-    # First try the project's primary format.
-    parsed = pd.to_datetime(
-        values,
-        format="%d-%m-%Y",
-        errors="coerce"
-    )
-
-    # Try ISO format for values that were not parsed.
-    remaining = parsed.isna() & values.notna()
-
-    if remaining.any():
-        parsed.loc[remaining] = pd.to_datetime(
-            values.loc[remaining],
-            format="%Y-%m-%d",
-            errors="coerce"
-        )
-
-    return parsed
+from src.data.dates import parse_project_dates
 
 
 # =========================================================
@@ -444,6 +415,21 @@ def validate_dataset(
             type_result["errors"]
         )
 
+    if dataset_type == "campaign":
+        flags = ["sent", "delivered", "clicked", "redeemed"]
+        if not df[flags].isin([0, 1]).all().all():
+            errors.append("Campaign flags must be binary (0 or 1)")
+        elif ((df["delivered"] > df["sent"]) |
+              (df["clicked"] > df["delivered"]) |
+              (df["redeemed"] > df["delivered"])).any():
+            errors.append("Campaign delivery and response flags are inconsistent")
+    for column in ({"transaction": ["bill_amount"],
+                    "campaign": ["campaign_cost", "reward_value"],
+                    "customer": ["age"]}[dataset_type]):
+        values = pd.to_numeric(df[column], errors="coerce")
+        if not np.isfinite(values.to_numpy(dtype=float, na_value=np.nan)).all() or (values < 0).any():
+            errors.append(f"{column} must contain finite nonnegative values")
+
     # -----------------------------------------------------
     # 3. Dates
     # -----------------------------------------------------
@@ -676,10 +662,12 @@ def validate_uploaded_datasets(
     # 4. Cross-file References
     # -----------------------------------------------------
 
+    if not all("customer_id" in frame for frame in
+               (customers_df, transactions_df, campaigns_df)):
+        return {"valid": False, "errors": errors}
+
     reference_result = validate_customer_references(
-        customers_df,
-        transactions_df,
-        campaigns_df
+        customers_df, transactions_df, campaigns_df
     )
 
     if not reference_result["valid"]:

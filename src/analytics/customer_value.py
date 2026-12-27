@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pandas as pd
+from src.data.dates import parse_project_dates
 
 
 REQUIRED_COLUMNS = [
@@ -41,10 +42,7 @@ def _prepare_transactions(
 
     result = df.copy()
 
-    result["transaction_date"] = pd.to_datetime(
-        result["transaction_date"],
-        errors="raise",
-    )
+    result["transaction_date"] = parse_project_dates(result["transaction_date"])
 
     result["bill_amount"] = pd.to_numeric(
         result["bill_amount"],

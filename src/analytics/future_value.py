@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from src.data.dates import parse_project_dates
 
 
 REQUIRED_TRANSACTION_COLUMNS = {"customer_id", "transaction_date", "bill_amount"}
@@ -35,9 +36,7 @@ def _prepare_transactions(transactions: pd.DataFrame) -> pd.DataFrame:
     if data["customer_id"].eq("").any():
         raise ValueError("transactions contains blank customer IDs.")
 
-    data["transaction_date"] = pd.to_datetime(
-        data["transaction_date"], errors="coerce", dayfirst=True, format="mixed"
-    )
+    data["transaction_date"] = parse_project_dates(data["transaction_date"])
     if data["transaction_date"].isna().any():
         raise ValueError("transactions contains invalid transaction dates.")
 
@@ -60,9 +59,7 @@ def _prepare_observations(observations: pd.DataFrame) -> pd.DataFrame:
     if data["customer_id"].eq("").any():
         raise ValueError("observations contains blank customer IDs.")
 
-    data["observation_date"] = pd.to_datetime(
-        data["observation_date"], errors="coerce", dayfirst=True, format="mixed"
-    )
+    data["observation_date"] = parse_project_dates(data["observation_date"])
     if data["observation_date"].isna().any():
         raise ValueError("observations contains invalid observation dates.")
     return data
