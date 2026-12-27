@@ -459,6 +459,134 @@ python -m pytest tests/test_budget_simulator.py tests/test_targeting.py -v
 
 ---
 
+## Campaign affinity recommendations backend
+
+Sprint 3 extends the existing descriptive campaign affinity analysis with
+segment-level category suggestions. It does not modify the customer-level
+affinity dashboard, model scores or intervention budgets.
+
+```python
+import pandas as pd
+from src.analytics.campaign_recommendations import recommend_campaigns
+from src.analytics.customer import build_customer_analytics
+from src.ml.prepare_dataset import load_ml_dataset
+
+analytics = build_customer_analytics(
+    load_ml_dataset("data/training/customer_features_asof.csv")
+)
+outcomes = pd.read_csv(
+    "data/analytics/campaign_outcomes.csv",
+    dtype={"customer_id": "string", "campaign_id": "string"},
+)
+
+# Retrospective DEMO ONLY: assume the synthetic exposure file is complete
+# through 2026-08-31 and that delivery status belongs to campaign_date.
+# These are demonstration assumptions, not documented export provenance.
+result = recommend_campaigns(
+    analytics,
+    outcomes,
+    outcomes_as_of="2026-08-31",
+    delivery_at_campaign_date=True,
+    objective="purchase",
+    min_deliveries=30,
+    lookback_days=90,
+    purchase_window=30,
+)
+print(result["segments"].to_string(index=False))
+print(result["recommendations"].to_string(index=False))
+print(result["preliminary"].head())
+```
+
+The observation date defaults to the latest saved segment snapshot. An
+explicit historical date must exist in the supplied observations table.
+Customers are grouped by their segment at the chosen observation date.
+Missing and blank segment names become Unknown; campaigns belonging to
+customers absent from that snapshot cannot be assigned to a segment and
+are excluded.
+
+### Ranking and samples
+
+| Objective | Primary rate | Secondary rates (in order) |
+|---|---|---|
+| `purchase` | Purchase | Redemption, click |
+| `redemption` | Redemption | Purchase, click |
+| `engagement` | Click | Purchase, redemption |
+
+- Three recommendations at most per segment. Ties after comparing all
+  available rates break by number of deliveries, then campaign name.
+- Minimum deliveries default to 30 and must be a positive integer.
+  Insufficient evidence returns a segment status instead of an overall
+  fallback. Rates of zero are valid observed rates, not missing values.
+- Each delivered campaign observation contributes equally. Unique
+  customer counts indicate repeated contact. Rates are fractions from 0
+  to 1; multiply by 100 for percentage presentation.
+- Lookback values are 30, 90, 180 and 365 days. A campaign's age must be
+  between zero and the selected lookback, inclusive. Supported purchase
+  windows are 7, 14 and 30 days. Only completed windows are ranked, for
+  every objective. Immature observations are reported separately.
+- Unknown outcomes on any delivered record make that category's metric
+  unavailable. An unavailable primary rate disqualifies a category;
+  unavailable secondary rates sort last. Unknown delivery status prevents
+  ranking the affected category. The completed and preliminary tables show
+  known delivery counts, unknown delivery records and known-response counts.
+- Purchase indicators are used only on delivered records. An undelivered
+  customer's later organic purchase can exist in the source, so it neither
+  counts as campaign response nor invalidates the source.
+
+### Snapshot contract and data limitations
+
+The API expects one unique `campaign_id` per customer/exposure, plus
+`customer_id`, `campaign_type`, `campaign_date` and binary `delivered`.
+Optional response columns are binary `clicked`, `redeemed`,
+`purchase_7d`, `purchase_14d`, and `purchase_30d`. Purchase flags
+must represent fixed, cumulative windows from campaign date.
+It does not create purchase outcomes from transaction records.
+
+`outcomes_as_of` is the verified date through which the supplied
+campaign data is complete. It must cover the chosen customer observation
+date. It must not be inferred from the most recent campaign date. On an
+earlier observation date, raw undated click and redemption flags are
+suppressed. When reliable `delivery_date`, `click_date` or
+`redemption_date` columns are supplied, their corresponding historical
+flags can be reconstructed as of the selected date from the complete
+extract. Undated positive events remain unknown. A source that documents
+delivery status as being known on campaign date can explicitly set
+`delivery_at_campaign_date=True`; otherwise historical delivery requires
+a date or an exact-date extract. Complete bounded purchase outcome flags
+can be used once their window has closed. Incomplete purchase windows
+never enter ranking, and the preliminary purchase rate is unavailable
+unless an exact-date extract explicitly supplies binary
+`purchase_to_date` outcomes for those exposures.
+
+Click-based conversion needs linked outcomes, such as binary
+`purchase_after_click_30d` (or 7d/14d) and `redeemed_after_click`.
+These flags must represent actual linked responses. They are evaluated
+only when the corresponding delivery-based rates are known and the
+clicked exposures have complete linked outcomes. The demo export has
+no such fields, so these conversion rates are unavailable.
+Do not divide all purchases or redemptions by clicks.
+
+For uploaded data, call the same function with the output of
+`build_custom_customer_analytics(frames)` and the uploaded campaign
+table, using the verified extract date. If purchase flags are absent,
+purchase recommendations are unavailable, but engagement and redemption
+recommendations remain possible when their metrics are verifiable.
+The supplied demo analytics and training campaign files have different
+coverage and outcome schemas; do not join them to manufacture missing
+event timestamps.
+
+Results include segment statuses, qualifying ranked recommendations,
+all completed category summaries (including exclusions), preliminary
+summaries, ranking settings, explanations and limitations. No campaign
+eligibility or portfolio allocation is performed. Historical associations
+do not establish causal effectiveness or forecast retention uplift.
+
+```bash
+python -m pytest tests/test_campaign_recommendations.py -v
+```
+
+---
+
 ## Campaign Performance
  
 ### Funnel Metrics

@@ -61,11 +61,10 @@ def _check_selection(selection, strategy):
     return value, minimum
 
 
-def _normalise_observations(observations, observation_date, segments):
+def _select_customer_snapshot(observations, observation_date, segments):
     if not isinstance(observations, pd.DataFrame):
         raise TypeError("observations must be a pandas DataFrame.")
-    required = {"customer_id", "observation_date", "churn_probability",
-                "revenue_exposure_90d", "customer_segment"}
+    required = {"customer_id", "observation_date", "customer_segment"}
     missing = required - set(observations.columns)
     if missing:
         raise ValueError("Missing required columns: " + ", ".join(sorted(missing)))
@@ -98,6 +97,18 @@ def _normalise_observations(observations, observation_date, segments):
             raise ValueError("Select at least one nonblank segment, or use None for all.")
         df = df[df["customer_segment"].isin([item.strip() for item in segments])].copy()
 
+    return df, chosen
+
+
+def _normalise_observations(observations, observation_date, segments):
+    if not isinstance(observations, pd.DataFrame):
+        raise TypeError("observations must be a pandas DataFrame.")
+    required = {"customer_id", "observation_date", "churn_probability",
+                "revenue_exposure_90d", "customer_segment"}
+    missing = required - set(observations.columns)
+    if missing:
+        raise ValueError("Missing required columns: " + ", ".join(sorted(missing)))
+    df, chosen = _select_customer_snapshot(observations, observation_date, segments)
     probability = pd.to_numeric(df["churn_probability"], errors="coerce")
     exposure = pd.to_numeric(df["revenue_exposure_90d"], errors="coerce")
     invalid_probability = probability.isna() | ~np.isfinite(probability) | ~probability.between(0, 1)
