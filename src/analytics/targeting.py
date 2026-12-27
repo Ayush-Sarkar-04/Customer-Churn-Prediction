@@ -114,46 +114,58 @@ def _normalise_observations(observations, observation_date, segments):
     return df, chosen
 
 
-def _select(df, strategy, selection, value, minimum):
-    risk = strategy == "risk"
-    score = df["churn_probability"] * 100 if risk else df["revenue_exposure_90d"]
+# Shared strategy metadata for targeting and budget scenarios.
+STRATEGY_SCORES = {
+    "risk": ("churn_probability", "percent", "churn probability"),
+    "exposure": ("revenue_exposure_90d", "currency", "90-day revenue exposure"),
+    "retention_priority": ("retention_priority_score", "points", "retention priority"),
+}
+
+
+def _rank_eligible(df, strategy, minimum):
+    score_column, _, _ = STRATEGY_SCORES[strategy]
+    score = df[score_column]
     mask = score.notna() & (score > 0)
     if minimum is not None:
         # Compare fractions for risk so 29% matches a stored 0.29 exactly.
-        if risk:
-            mask &= df["churn_probability"] >= float(minimum / 100)
-        else:
-            mask &= score >= float(minimum)
-    eligible = df.loc[mask].copy()
+        mask &= score >= float(minimum / 100 if strategy == "risk" else minimum)
+    eligible = df.loc[mask].sort_values(
+        [score_column, "customer_id"], ascending=[False, True], kind="stable")
     if eligible.empty:
         raise NoEligibleCustomers(f"No eligible customers for {strategy} targeting.")
-    score_column = "churn_probability" if risk else "revenue_exposure_90d"
-    eligible = eligible.sort_values([score_column, "customer_id"], ascending=[False, True], kind="stable")
+    return eligible
+
+
+def _annotate_selection(selected, strategy, minimum):
+    selected = selected.copy()
+    score_column, unit, _ = STRATEGY_SCORES[strategy]
+    selected["strategy"] = strategy
+    selected["rank"] = range(1, len(selected) + 1)
+    selected["churn_probability_pct"] = selected["churn_probability"] * 100
+    selected["threshold"] = float(minimum) if minimum is not None else None
+    selected["threshold_unit"] = unit
+    selected["selection_score"] = (
+        selected["churn_probability_pct"] if strategy == "risk" else selected[score_column]
+    )
+    return selected
+
+
+def _select(df, strategy, selection, value, minimum):
+    eligible = _rank_eligible(df, strategy, minimum)
     if selection.mode == "percentage":
         requested = int((Decimal(len(eligible)) * value / Decimal(100)).quantize(
             Decimal("1"), rounding=ROUND_HALF_UP))
     else:
         requested = int(value)
-    selected = eligible.head(requested).copy()
-    selected["strategy"] = strategy
-    selected["rank"] = range(1, len(selected) + 1)
-    selected["churn_probability_pct"] = selected["churn_probability"] * 100
-    selected["threshold"] = float(minimum) if minimum is not None else None
-    selected["threshold_unit"] = "percent" if risk else "currency"
-    selected["selection_score"] = selected["churn_probability_pct"] if risk else selected["revenue_exposure_90d"]
+    selected = _annotate_selection(eligible.head(requested), strategy, minimum)
     return selected, len(eligible), requested
 
 
-def _summary(selected, eligible, requested, selection):
+def _selection_metrics(selected):
     known = selected["revenue_exposure_90d"].notna()
     count = len(selected)
     return {
-        "selection_mode": selection.mode,
-        "selection_value": selection.value,
-        "eligible_customers": eligible,
-        "requested_customers": requested,
         "selected_customers": count,
-        "shortfall": max(requested - count, 0),
         "average_churn_probability_pct": (
             float(selected["churn_probability"].mean() * 100) if count else None
         ),
@@ -162,6 +174,17 @@ def _summary(selected, eligible, requested, selection):
         ),
         "exposure_estimates_available": int(known.sum()),
         "exposure_estimates_missing": int((~known).sum()),
+    }
+
+
+def _summary(selected, eligible, requested, selection):
+    return {
+        "selection_mode": selection.mode,
+        "selection_value": selection.value,
+        "eligible_customers": eligible,
+        "requested_customers": requested,
+        "shortfall": max(requested - len(selected), 0),
+        **_selection_metrics(selected),
     }
 
 
@@ -215,15 +238,24 @@ def compare_targeting(observations, risk: Selection, exposure: Selection,
     }
 
 
-def compare_targeting_with_transactions(observations, transactions, risk: Selection,
-                                        exposure: Selection, observation_date=None, segments=None):
-    """Add as-of 90-day spend estimates to existing scored customer observations."""
+def _observations_with_exposure(observations, transactions, observation_date, segments):
+    """Build exposure on one already-scored snapshot, never from future transactions."""
     if not isinstance(observations, pd.DataFrame):
         raise TypeError("observations must be a pandas DataFrame.")
     if "revenue_exposure_90d" in observations.columns:
         raise ValueError("Pass observations without precomputed revenue_exposure_90d.")
     temporary = observations.assign(revenue_exposure_90d=np.nan)
     cohort, chosen = _normalise_observations(temporary, observation_date, segments)
+    if cohort.empty:
+        return cohort, chosen
     estimates = estimate_future_customer_value(cohort.drop(columns="revenue_exposure_90d"), transactions)
-    scored = calculate_economic_value_at_risk(estimates)
+    return calculate_economic_value_at_risk(estimates), chosen
+
+
+def compare_targeting_with_transactions(observations, transactions, risk: Selection,
+                                        exposure: Selection, observation_date=None, segments=None):
+    """Add as-of 90-day spend estimates to existing scored customer observations."""
+    scored, chosen = _observations_with_exposure(observations, transactions, observation_date, segments)
+    if scored.empty:
+        raise NoEligibleCustomers("No eligible customers for risk targeting.")
     return compare_targeting(scored, risk, exposure, chosen, segments)

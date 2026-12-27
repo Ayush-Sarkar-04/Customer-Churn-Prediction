@@ -365,6 +365,100 @@ is a prioritization proxy and does not represent intervention savings.
 
 ---
 
+## Retention budget simulator backend
+
+Sprint 2 compares independent retention budget scenarios on the same saved
+customer snapshot. No frontend changes or additional dependencies are needed.
+
+```python
+import pandas as pd
+
+from src.analytics.budget_simulator import BudgetScenario, simulate_retention_budget_with_transactions
+from src.analytics.customer import build_customer_analytics
+from src.ml.prepare_dataset import load_ml_dataset
+
+features = load_ml_dataset("data/training/customer_features_asof.csv")
+analytics = build_customer_analytics(features)
+transactions = pd.read_csv("data/training/transactions.csv", dtype={"customer_id": "string"})
+
+result = simulate_retention_budget_with_transactions(
+    analytics,
+    transactions,
+    [
+        BudgetScenario("Risk plan", "risk", 5000),
+        BudgetScenario("Exposure plan", "exposure", 5000),
+        BudgetScenario("Priority plan", "retention_priority", 5000, customer_cap=30),
+        BudgetScenario("Larger risk plan", "risk", 10000),
+    ],
+    cost_per_customer=100,
+    thresholds={"risk": 50},  # optional shared minimum per strategy
+    segments=None,           # or e.g. ["At Risk", "Unknown"]
+    observation_date=None,   # latest available snapshot
+)
+print(result["observation_date"])
+for name, scenario in result["scenarios"].items():
+    print(name)
+    if scenario["status"] == "ok":
+        print(scenario["summary"])
+        print(scenario["customers"].head())
+    else:
+        print(scenario["error"])
+print(result["overlaps"])
+```
+
+The same call accepts the output of
+`build_custom_customer_analytics(frames)` with `frames["transactions"]`.
+Only an existing scored snapshot can be used; uploaded data currently
+generates a latest-date snapshot. Historical scores must have been saved
+for the requested date, and retrospectively scored snapshots are not
+historical forecasts. When exposure has already been computed as of each
+observation date, use `simulate_retention_budget` with that table instead of
+passing transactions.
+
+| Strategy | Ranking | Minimum threshold unit |
+|---|---|---|
+| `risk` | Descending churn probability | Percent (0–100) |
+| `exposure` | Descending 90-day revenue exposure | Input currency |
+| `retention_priority` | Existing retention priority score (60% churn, 40% relative historical monetary value) | Points (0–100) |
+
+- All scenarios share intervention cost, snapshot date, segment filter and
+  each strategy's optional inclusive minimum threshold. The original
+  snapshot's priority score is preserved; segment filtering does not
+  recompute monetary percentiles.
+- Each scenario has a unique name (ignoring whitespace at the ends and
+  case), nonnegative whole-unit budget and optional positive integer
+  customer cap. The fixed, nonnegative whole-unit intervention cost is a
+  planning assumption, not historical campaign spend.
+- Select the highest-ranked eligible customers, limited by the budget
+  (floor of budget divided by cost) and cap. With zero cost the budget
+  does not limit selection, even when the budget is zero. Scores of zero
+  are excluded; ties break by customer ID. Missing exposure excludes a
+  customer only from the exposure strategy, not from other strategies.
+- When there are no eligible customers or not enough budget for even one
+  customer (positive cost), the scenario returns an error and the others
+  continue. Invalid shared inputs or duplicate scenario names raise an
+  error for the entire comparison.
+- Each successful scenario returns counts, cost, spend, remaining budget,
+  average churn probability, known exposure and exposure coverage,
+  threshold, stop reasons, and a ranked selected-customer table with
+  selection explanations. An exposure total is unavailable (`None`) if
+  every selected customer lacks an estimate; zero is not substituted.
+- Stop reasons are `all_eligible_selected` when everyone eligible fits;
+  otherwise report `budget_limit`, `customer_cap`, or both when both
+  constraints prevent further selections.
+- Pairwise overlaps compare successful scenarios only. Scenarios are
+  alternatives, so budgets and selected counts must not be added as
+  though they were one portfolio. Revenue exposure is a prioritization
+  proxy, not expected savings or campaign ROI.
+
+Run the simulator and targeting regression tests:
+
+```bash
+python -m pytest tests/test_budget_simulator.py tests/test_targeting.py -v
+```
+
+---
+
 ## Campaign Performance
  
 ### Funnel Metrics
