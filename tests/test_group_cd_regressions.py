@@ -17,7 +17,7 @@ def test_economics_uses_only_information_by_each_observation_date():
                        "bill_amount": [100, 200, 900, 500]})
     cp = pd.DataFrame({"customer_id": ["A", "A"], "campaign_date": ["2025-03-01", "2025-06-01"],
                        "campaign_cost": [10, 100]})
-    result = build_economic_data(obs, tx, cp)
+    result = build_economic_data(obs, tx, cp, estimator="adaptive")
     assert result.loc[0, "future_value_estimate_90d"] == 300
     assert result.loc[0, "revenue_exposure_90d"] == 150
     assert result.loc[0, "historical_campaign_cost"] == 10
@@ -35,9 +35,9 @@ def test_exposure_does_not_change_when_past_campaign_cost_changes():
     tx = pd.DataFrame({"customer_id": ["A", "A"], "transaction_date": ["2025-03-01", "2025-03-02"],
                        "bill_amount": [100, 200]})
     cp = pd.DataFrame({"customer_id": ["A"], "campaign_date": ["2025-03-01"], "campaign_cost": [10]})
-    first = build_economic_data(obs, tx, cp)
+    first = build_economic_data(obs, tx, cp, estimator="adaptive")
     cp.loc[0, "campaign_cost"] = 1000
-    second = build_economic_data(obs, tx, cp)
+    second = build_economic_data(obs, tx, cp, estimator="adaptive")
     assert first.loc[0, "revenue_exposure_90d"] == second.loc[0, "revenue_exposure_90d"]
 
 

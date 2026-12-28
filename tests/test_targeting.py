@@ -113,7 +113,7 @@ def test_transactions_are_filtered_as_of_snapshot():
                        "transaction_date": ["2025-03-01", "2025-03-15", "2025-04-02"],
                        "bill_amount": [100, 200, 9000]})
     original = obs.copy(deep=True)
-    result = compare_targeting_with_transactions(obs, tx, Selection("count", 2), Selection("count", 2))
+    result = compare_targeting_with_transactions(obs, tx, Selection("count", 2), Selection("count", 2), estimator="adaptive")
     assert result["risk"]["summary"]["known_revenue_exposure_90d"] == 150
     assert result["risk"]["summary"]["exposure_estimates_missing"] == 1
     assert result["exposure"]["customers"].customer_id.tolist() == ["A"]

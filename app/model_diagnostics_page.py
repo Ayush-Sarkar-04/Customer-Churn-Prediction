@@ -129,14 +129,14 @@ def _table(df):
 
 
 @st.cache_data(show_spinner=False)
-def _build_custom_evaluation(customers, transactions, campaigns):
+def _build_custom_evaluation(customers, transactions, campaigns, coverage_end, model_path):
     """Build a leakage-safe historical evaluation cohort for custom data."""
     from src.analytics.custom_model_evaluation import build_custom_model_evaluation
 
     return build_custom_model_evaluation(
         customers,
         transactions,
-        campaigns,
+        campaigns, coverage_end=coverage_end, model_path=model_path,
     )
 
 
@@ -158,11 +158,17 @@ def _prepare_evaluation(customer_data, data_mode):
         if not required_custom_data.issubset(custom_data):
             return pd.DataFrame()
 
+        coverage_end = st.date_input("Confirmed transaction coverage end", value=None)
+        if not coverage_end or not st.checkbox("I confirm the transaction extract is complete through this date"):
+            st.info("Confirm coverage before calculating historical churn labels.")
+            return pd.DataFrame()
+        from src.ml.model_bundle import resolve_model_path
         try:
             return _build_custom_evaluation(
                 custom_data["customers"],
                 custom_data["transactions"],
-                custom_data["campaigns"],
+                custom_data["campaigns"], coverage_end,
+                resolve_model_path(st.session_state.get("selected_churn_model")),
             )
         except ValueError as exc:
             st.warning(str(exc))
@@ -173,13 +179,20 @@ def _prepare_evaluation(customer_data, data_mode):
     path = Path(__file__).resolve().parents[1] / "models" / "evaluation_predictions.csv"
     if not path.exists():
         return pd.DataFrame()
-    return pd.read_csv(path, dtype={"customer_id": "string"})
+    evaluation = pd.read_csv(path, dtype={"customer_id": "string"})
+    from src.ml.model_bundle import resolve_model_path
+    model_path = resolve_model_path(st.session_state.get("selected_churn_model"))
+    column = f"probability_{model_path.stem}"
+    if column in evaluation:
+        evaluation["churn_probability"] = evaluation[column]
+    return evaluation
 
 
-def _run_threshold_backend(y_true, y_prob):
+def _run_threshold_backend(y_true, y_prob, operating_threshold):
     from src.analytics.churn_threshold import calculate_threshold_sensitivity
 
-    return calculate_threshold_sensitivity(y_true, y_prob)
+    from src.analytics.churn_threshold import DEFAULT_THRESHOLDS
+    return calculate_threshold_sensitivity(y_true, y_prob, sorted(set(DEFAULT_THRESHOLDS) | {operating_threshold}))
 
 
 def _run_segment_backend(y_true, y_pred, segments, y_prob):
@@ -328,13 +341,20 @@ def render_model_diagnostics_page(customer_analytics, customers, data_mode):
     y_true = evaluation["churn"].astype(int).to_numpy()
     y_prob = evaluation["churn_probability"].clip(0, 1).to_numpy()
 
+    from src.ml.model_bundle import resolve_model_path, model_metadata
+    metadata = model_metadata()
+    name = st.session_state.get("selected_churn_model", metadata.get("selected_model"))
+    operating_threshold = metadata.get("models", {}).get(name, {}).get("threshold", metadata.get("threshold", .5))
+    from src.ml.predict import load_model
+    operating_threshold = getattr(load_model(resolve_model_path(name)), "threshold", operating_threshold)
+    st.caption(f"{name} · validated operating threshold {operating_threshold:.2%}")
     st.subheader("Threshold Sensitivity")
     st.caption(
         "Classification trade-offs across the tested 20%–80% probability thresholds. "
-        "The existing 50% threshold is shown as the baseline, not as a universally optimal threshold."
+        "Includes the validation-selected operating threshold and 50% reference."
     )
 
-    threshold_data = _normalise_threshold_output(_run_threshold_backend(y_true, y_prob))
+    threshold_data = _normalise_threshold_output(_run_threshold_backend(y_true, y_prob, operating_threshold))
     threshold_col = _find_column(threshold_data, ["threshold"])
     if threshold_col is None:
         raise ValueError("Threshold backend output is missing the threshold column.")
@@ -348,16 +368,16 @@ def render_model_diagnostics_page(customer_analytics, customers, data_mode):
 
     k1, k2, k3, k4 = st.columns(4, gap="medium")
     baseline = threshold_data.loc[
-        (pd.to_numeric(threshold_data[threshold_col], errors="coerce") - 0.50).abs().idxmin()
+        (pd.to_numeric(threshold_data[threshold_col], errors="coerce") - operating_threshold).abs().idxmin()
     ]
     with k1:
-        _kpi("BASELINE THRESHOLD", "50%", "Existing operating threshold", COLOR_PRIMARY)
+        _kpi("OPERATING THRESHOLD", f"{operating_threshold:.2%}", "Selected on validation", COLOR_PRIMARY)
     with k2:
-        _kpi("BASELINE PRECISION", f"{float(baseline[metric_columns['Precision']]):.1%}", "At 50% threshold", COLOR_SECONDARY)
+        _kpi("OPERATING PRECISION", f"{float(baseline[metric_columns['Precision']]):.1%}", "At operating threshold", COLOR_SECONDARY)
     with k3:
-        _kpi("BASELINE RECALL", f"{float(baseline[metric_columns['Recall']]):.1%}", "At 50% threshold", COLOR_TERTIARY)
+        _kpi("OPERATING RECALL", f"{float(baseline[metric_columns['Recall']]):.1%}", "At operating threshold", COLOR_TERTIARY)
     with k4:
-        _kpi("BASELINE F1", f"{float(baseline[metric_columns['F1']]):.1%}", "At 50% threshold", COLOR_ALERT)
+        _kpi("OPERATING F1", f"{float(baseline[metric_columns['F1']]):.1%}", "At operating threshold", COLOR_ALERT)
 
     chart_data = threshold_data[[threshold_col] + list(metric_columns.values())].copy()
     chart_data.columns = ["Threshold"] + list(metric_columns.keys())
@@ -384,10 +404,10 @@ def render_model_diagnostics_page(customer_analytics, customers, data_mode):
         legend_title=None,
     )
     fig.add_vline(
-        x=0.50,
+        x=operating_threshold,
         line_dash="dash",
         line_color=COLOR_BORDER,
-        annotation_text="Baseline 50%",
+        annotation_text="Operating threshold",
         annotation_position="top right",
     )
     st.plotly_chart(fig, width="stretch")
@@ -525,10 +545,10 @@ def render_model_diagnostics_page(customer_analytics, customers, data_mode):
     st.subheader("Failure Mode Analysis")
     st.caption(
         "Breaks model predictions into true positives, true negatives, false positives, "
-        "and false negatives using the established 50% classification threshold."
+        "and false negatives using the selected operating threshold."
     )
 
-    baseline_pred = (y_prob >= 0.50).astype(int)
+    baseline_pred = (y_prob >= operating_threshold).astype(int)
     failure_result = _run_failure_mode_backend(y_true, baseline_pred, y_prob)
     failure_data, failure_summary = _normalise_failure_mode_output(failure_result)
 
@@ -577,13 +597,13 @@ def render_model_diagnostics_page(customer_analytics, customers, data_mode):
             "- **False Negative (FN):** the model misses a customer who churns, representing a missed retention opportunity.\\n"
             "- **False positive rate:** false positives as a share of actual non-churners.\\n"
             "- **False negative rate:** false negatives as a share of actual churners.\\n"
-            "- Results use the established 50% threshold and are diagnostic, not causal."
+            "- Results use the selected operating threshold and are diagnostic, not causal."
         )
 
     st.divider()
     st.subheader("Segment-Level Performance Audit")
     st.caption(
-        "Compares classification behaviour across RFM customer segments at the default 50% threshold. "
+        "Compares classification behaviour across RFM customer segments at the selected operating threshold. "
         "Small segment samples should be interpreted cautiously."
     )
 
@@ -591,7 +611,7 @@ def render_model_diagnostics_page(customer_analytics, customers, data_mode):
         st.info("Customer segment information is unavailable for the model audit.")
         return
 
-    segment_pred = (y_prob >= 0.50).astype(int)
+    segment_pred = (y_prob >= operating_threshold).astype(int)
     segment_data = _normalise_segment_output(
         _run_segment_backend(
             y_true,
@@ -669,8 +689,8 @@ def render_model_diagnostics_page(customer_analytics, customers, data_mode):
     with st.expander("Methodology & interpretation"):
         st.markdown(
             "- Threshold sensitivity reuses the existing model probabilities and held-out labels; it does not retrain the model.\n"
-            "- The 50% threshold is the established baseline and is shown for reference, not as an optimization result.\n"
+            "- The operating threshold was chosen on validation, not the test cohort.\n"
             "- Segment-level results describe model behaviour on the supplied evaluation data. They are diagnostic observations, not causal segment effects.\n"
             "- For custom data, the evaluation cohort is reconstructed at a historical observation date so the following 90-day churn outcome can be observed from the uploaded transaction history.\n"
-            "- Custom-data probabilities are generated by applying the persisted Random Forest to features rebuilt at that historical observation date; the observed churn label is derived independently from subsequent transactions."
+            "- Custom-data probabilities are generated by applying the persisted default churn model to features rebuilt at that historical observation date; the observed churn label is derived independently from subsequent transactions."
         )

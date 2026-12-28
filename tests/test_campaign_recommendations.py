@@ -215,7 +215,7 @@ def test_demo_model_and_outcomes():
     assert result["recommendations"].deliveries.ge(30).all()
     assert result["recommendations"].groupby("customer_segment").size().le(3).all()
     assert result["recommendations"].click_rate.isna().all()
-    assert result["recommendations"].redemption_rate.isna().all()
+    assert result["recommendations"].redemption_rate.notna().all()
 
 
 def test_real_custom_pipeline_uses_supplied_outcomes_only():

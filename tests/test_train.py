@@ -36,7 +36,8 @@ def test_train_models():
     assert len(X_train) == 4012
     assert len(X_test) == 1003
 
-    assert len(models) == 3
+    assert len(models) == 4
+    assert "Gradient Boosting" in models
 
     assert "Logistic Regression" in models
     assert "Decision Tree" in models

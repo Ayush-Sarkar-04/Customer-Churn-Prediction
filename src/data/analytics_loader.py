@@ -290,6 +290,14 @@ def validate_campaign_outcomes(
         dataset_name,
     )
 
+    if "redemption_date" in df:
+        raw = df["redemption_date"]
+        dates = parse_project_dates(raw)
+        campaign_dates = parse_project_dates(df["campaign_date"])
+        if ((raw.notna() & dates.isna()) | (dates < campaign_dates)
+                | (dates.notna() != df["redeemed"].eq(1))).any():
+            raise ValueError("Invalid or inconsistent redemption_date.")
+
     _validate_purchase_windows(
         df,
         dataset_name,

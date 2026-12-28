@@ -58,7 +58,8 @@ def test_evaluate_models():
         print(metrics["confusion_matrix"])
 
     # Verify all models were evaluated
-    assert len(results) == 3
+    assert len(results) == 4
+    assert "Gradient Boosting" in results
 
     assert "Logistic Regression" in results
     assert "Decision Tree" in results

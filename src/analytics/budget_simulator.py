@@ -179,7 +179,7 @@ def simulate_retention_budget(observations, scenarios, cost_per_customer, *,
 
 def simulate_retention_budget_with_transactions(observations, transactions, scenarios,
                                                 cost_per_customer, *, thresholds=None,
-                                                observation_date=None, segments=None):
+                                                observation_date=None, segments=None, estimator=None):
     """Build exposure from as-of transactions for demo or custom scored snapshots."""
-    df, chosen = _observations_with_exposure(observations, transactions, observation_date, segments)
+    df, chosen = _observations_with_exposure(observations, transactions, observation_date, segments, estimator)
     return _compare(df, chosen, scenarios, cost_per_customer, thresholds)

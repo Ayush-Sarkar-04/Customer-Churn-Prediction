@@ -19,7 +19,6 @@ def build_customer_analytics(df, model_path=None):
     - Customer value percentile
     - Retention priority score
     - Retention priority
-    - Expected revenue at risk
 
     The input dataset may contain multiple observation
     records for the same customer.
@@ -127,7 +126,6 @@ def build_customer_analytics(df, model_path=None):
         "average_purchase_gap",
         "campaigns_delivered",
         "campaigns_sent",
-        "campaigns_delivered",
         "campaigns_clicked",
         "previous_redemptions",
         "delivery_rate",

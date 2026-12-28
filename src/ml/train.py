@@ -7,7 +7,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 import sklearn
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
@@ -17,7 +17,7 @@ from sklearn.tree import DecisionTreeClassifier
 from src.data.dates import parse_project_dates
 from src.features.churn_label import calculate_churn_label
 from src.features.feature_engineering import build_customer_features
-from src.ml.evaluate import evaluate_all_models
+from src.ml.optimization import MODEL_FILES, optimize_models, metrics, explanation
 from src.ml.prepare_dataset import DATASET_COLUMNS, load_ml_dataset, prepare_ml_dataset
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,6 +54,7 @@ def create_models():
             ("model", LogisticRegression(max_iter=1000, class_weight="balanced", random_state=42)),
         ]),
         "Decision Tree": DecisionTreeClassifier(class_weight="balanced", random_state=42),
+        "Gradient Boosting": GradientBoostingClassifier(random_state=42),
         "Random Forest": RandomForestClassifier(
             n_estimators=200, class_weight="balanced", random_state=42, n_jobs=-1
         ),
@@ -65,8 +66,7 @@ def train_models(X_train, y_train):
 
 
 def save_models(trained_models):
-    paths = {"Logistic Regression": "logistic_regression.joblib",
-             "Decision Tree": "decision_tree.joblib", "Random Forest": "random_forest.joblib"}
+    paths = MODEL_FILES
     (ROOT / "models").mkdir(exist_ok=True)
     for name, model in trained_models.items():
         joblib.dump(model, ROOT / "models" / paths[name])
@@ -110,47 +110,73 @@ def build_cohorts(coverage_end):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--coverage-end", required=True, help="Declared complete transaction coverage end, YYYY-MM-DD")
+    parser.add_argument("--trials", type=int, default=25)
+    parser.add_argument("--min-recall", type=float, default=.8)
     args = parser.parse_args()
     coverage_end = pd.Timestamp(args.coverage_end)
     frame = build_cohorts(coverage_end)
     mature = frame.loc[frame["churn"].notna()].copy()
-    train, validation, test = temporal_split(mature)
-    X_train, y_train = prepare_ml_dataset(train)
-    X_val, y_val = prepare_ml_dataset(validation)
+    models, selected, reports, dev, test, folds = optimize_models(mature, args.trials, args.min_recall)
     X_test, y_test = prepare_ml_dataset(test)
-    models = train_models(X_train, y_train)
-    validation_results = evaluate_all_models(models, X_val, y_val)
-    # Keep the existing Random Forest dashboard contract. Compare all candidates
-    # on validation; report the preselected forest on the untouched test cohort.
-    from src.ml.evaluate import evaluate_model
-    test_result = evaluate_model(models["Random Forest"], X_test, y_test)
-    save_models(models)
-    frame.to_csv(DATA / "customer_features_asof.csv", index=False)
     from src.analytics.segmentation import assign_customer_segments
     evaluation = assign_customer_segments(test[["customer_id", "recency", "frequency", "monetary"]])
     evaluation["observation_date"] = test["observation_date"].values
     evaluation["churn"] = y_test.to_numpy()
-    evaluation["churn_probability"] = models["Random Forest"].predict_proba(X_test)[:, 1]
+    from src.analytics.segment_model_audit import calculate_segment_model_audit
+    for name, model in models.items():
+        probabilities = model.predict_proba(X_test)[:, 1]
+        reports[name]["test"] = metrics(y_test, probabilities, model.threshold)
+        reports[name]["explanations"] = explanation(model, X_test, y_test)
+        audit = calculate_segment_model_audit(y_test, model.predict(X_test), evaluation["customer_segment"], probabilities)
+        # Audit returns a dataframe in the existing backend.
+        if isinstance(audit, pd.DataFrame):
+            audit = audit.copy()
+            audit["reliability_warning"] = ((audit["sample_count"] < 30) |
+                                            (audit["actual_churn_rate"] * audit["sample_count"] < 10) |
+                                            (audit["recall"] < args.min_recall) |
+                                            (audit["false_positive_rate"] > .5) |
+                                            ((1 - audit["actual_churn_rate"]) * audit["sample_count"] < 10))
+            reports[name]["segment_audit"] = json.loads(audit.to_json(orient="records"))
+        else:
+            reports[name]["segment_audit"] = audit
+        evaluation[f"probability_{MODEL_FILES[name].removesuffix('.joblib')}"] = probabilities
+        if name == selected:
+            evaluation["churn_probability"] = probabilities
+            evaluation["churn_prediction"] = model.predict(X_test)
+    save_models(models)
+    frame.to_csv(DATA / "customer_features_asof.csv", index=False)
     evaluation.to_csv(ROOT / "models" / "evaluation_predictions.csv", index=False)
-    def serializable(metrics):
-        return {key: value.tolist() if hasattr(value, "tolist") else value for key, value in metrics.items()}
     metadata = {
         "coverage_end": str(coverage_end.date()),
-        "coverage_assumption": "Transaction coverage is assumed complete through coverage_end.",
-        "train_label_end": str((parse_project_dates(train["observation_date"]).max()
+        "coverage_assumption": "Declared demo transaction cutoff; source completeness unverified.",
+        "train_label_end": str((parse_project_dates(dev["observation_date"]).max()
                                 + pd.Timedelta(days=90)).date()),
-        "selected_model": "Random Forest (preselected dashboard model)",
+        "selected_model": selected,
+        "model_files": MODEL_FILES,
+        "threshold": models[selected].threshold,
+        "minimum_validation_recall": args.min_recall,
+        "trials_per_model": args.trials,
         "sklearn_version": sklearn.__version__,
-        "feature_columns": list(X_train.columns),
+        "feature_columns": list(X_test.columns),
         "source_sha256": {name: hashlib.sha256((DATA / name).read_bytes()).hexdigest()
                           for name in ("customers.csv", "transactions.csv", "campaigns.csv", "customer_features.csv")},
         "partitions": {name: {"rows": len(part), "dates": sorted(part["observation_date"].astype(str).unique().tolist())}
-                       for name, part in (("train", train), ("validation", validation), ("test", test))},
-        "validation": {name: serializable(result) for name, result in validation_results.items()},
-        "test": serializable(test_result),
+                       for name, part in (("development", dev), ("test", test))},
+        "folds": [{"train_rows": len(t), "train_label_end": str((parse_project_dates(t["observation_date"]).max()
+                   + pd.Timedelta(days=90)).date()), "validation_date": str(parse_project_dates(v["observation_date"]).max().date()),
+                   "validation_rows": len(v)} for t, v in folds],
+        "validation": {name: report["validation"] for name, report in reports.items()},
+        "test": reports[selected]["test"],
+        "models": reports,
+        "evaluation_limitations": [
+            "Latest mature cohort excluded from this run's tuning, calibration and model selection.",
+            "The same holdout was reported in older project versions; independent future data is still needed.",
+            "Repeated customers across dates are permitted for temporal deployment evaluation.",
+            "PR-AUC is average precision; test segment results are descriptive."
+        ],
     }
-    (ROOT / "models" / "evaluation_metrics.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
-    print(json.dumps(metadata["test"], indent=2))
+    (ROOT / "models" / "evaluation_metrics.json").write_text(json.dumps(metadata, indent=2, allow_nan=False), encoding="utf-8")
+    print(json.dumps({"selected_model": selected, "test": metadata["test"]}, indent=2))
 
 
 if __name__ == "__main__":

@@ -62,7 +62,7 @@ def load_random_forest_feature_importance(
     model_path=MODEL_PATH
 ):
     """
-    Load the selected Random Forest model and return
+    Load the default or explicitly supplied model and return
     its feature importance table.
 
     The feature names are taken directly from the

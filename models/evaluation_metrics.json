@@ -1,8 +1,17 @@
 {
   "coverage_end": "2026-08-27",
-  "coverage_assumption": "Transaction coverage is assumed complete through coverage_end.",
-  "train_label_end": "2025-12-29",
-  "selected_model": "Random Forest (preselected dashboard model)",
+  "coverage_assumption": "Declared demo transaction cutoff; source completeness unverified.",
+  "train_label_end": "2026-03-31",
+  "selected_model": "Gradient Boosting",
+  "model_files": {
+    "Logistic Regression": "logistic_regression.joblib",
+    "Decision Tree": "decision_tree.joblib",
+    "Random Forest": "random_forest.joblib",
+    "Gradient Boosting": "gradient_boosting.joblib"
+  },
+  "threshold": 0.08110387454538369,
+  "minimum_validation_recall": 0.8,
+  "trials_per_model": 25,
   "sklearn_version": "1.7.2",
   "feature_columns": [
     "customer_tenure",
@@ -16,14 +25,14 @@
     "campaigns_since_last_purchase"
   ],
   "source_sha256": {
-    "customers.csv": "664955cea0b944dbf5d29ae96dc7a4f393507f7f0b33745bf083edef2fb84962",
-    "transactions.csv": "f2b513abd92dffc76b165aec811f6de1a8234c6c56b32253b9fd3c249d9c2fb3",
-    "campaigns.csv": "9b882a6d5916b0403715baa1248c51fb525b66935c2c129b68d761cc8b8d6162",
-    "customer_features.csv": "952f52ab61614626fff0249ffbd9b0da530f69f3904962415b1a432cf6d92da1"
+    "customers.csv": "e46127c3752e3cefb972526650a8350209a2fc66d1bcb84e62c61b2797d973aa",
+    "transactions.csv": "2b179fff8f83e28f9b632f111520967007764b75e430bd8ce3dd89f820bf3c09",
+    "campaigns.csv": "f9ab257b91da996a6e66a7a63056b65bfc2a9e82abb54ed53a30f722a0aa5165",
+    "customer_features.csv": "d6358011f0c5f00992e738ddbd8d2a36cf116950f2105b549bd28ab925873c06"
   },
   "partitions": {
-    "train": {
-      "rows": 3180,
+    "development": {
+      "rows": 3966,
       "dates": [
         "2024-03-31",
         "2024-06-30",
@@ -31,12 +40,7 @@
         "2024-12-31",
         "2025-03-31",
         "2025-06-30",
-        "2025-09-30"
-      ]
-    },
-    "validation": {
-      "rows": 786,
-      "dates": [
+        "2025-09-30",
         "2025-12-31"
       ]
     },
@@ -47,76 +51,5293 @@
       ]
     }
   },
+  "folds": [
+    {
+      "train_rows": 202,
+      "train_label_end": "2024-06-29",
+      "validation_date": "2024-06-30",
+      "validation_rows": 283
+    },
+    {
+      "train_rows": 485,
+      "train_label_end": "2024-09-28",
+      "validation_date": "2024-09-30",
+      "validation_rows": 356
+    },
+    {
+      "train_rows": 841,
+      "train_label_end": "2024-12-29",
+      "validation_date": "2024-12-31",
+      "validation_rows": 456
+    },
+    {
+      "train_rows": 1297,
+      "train_label_end": "2025-03-31",
+      "validation_date": "2025-03-31",
+      "validation_rows": 543
+    },
+    {
+      "train_rows": 1840,
+      "train_label_end": "2025-06-29",
+      "validation_date": "2025-06-30",
+      "validation_rows": 628
+    },
+    {
+      "train_rows": 2468,
+      "train_label_end": "2025-09-28",
+      "validation_date": "2025-09-30",
+      "validation_rows": 712
+    },
+    {
+      "train_rows": 3180,
+      "train_label_end": "2025-12-29",
+      "validation_date": "2025-12-31",
+      "validation_rows": 786
+    }
+  ],
   "validation": {
     "Logistic Regression": {
-      "accuracy": 0.7417302798982188,
-      "precision": 0.2863070539419087,
-      "recall": 0.69,
-      "f1_score": 0.4046920821114369,
-      "roc_auc": 0.8049125364431486,
+      "accuracy": 0.5504165469692617,
+      "precision": 0.1713810316139767,
+      "recall": 0.8131578947368421,
+      "f1_score": 0.2830966559780119,
+      "roc_auc": 0.741418727405421,
+      "pr_auc": 0.27019742494561144,
+      "brier_score": 0.08998736654973269,
+      "log_loss": 0.3108568024565489,
+      "threshold": 0.08721530096266458,
       "confusion_matrix": [
         [
-          514,
-          172
+          1607,
+          1494
         ],
         [
-          31,
-          69
+          71,
+          309
         ]
       ]
     },
     "Decision Tree": {
-      "accuracy": 0.851145038167939,
-      "precision": 0.4297520661157025,
-      "recall": 0.52,
-      "f1_score": 0.47058823529411764,
-      "roc_auc": 0.7134620991253645,
+      "accuracy": 0.5909221488078138,
+      "precision": 0.18401937046004843,
+      "recall": 0.8,
+      "f1_score": 0.2992125984251969,
+      "roc_auc": 0.7457921044145353,
+      "pr_auc": 0.2856806965481241,
+      "brier_score": 0.08772155637029744,
+      "log_loss": 0.3043833587583875,
+      "threshold": 0.08529412204636469,
       "confusion_matrix": [
         [
-          617,
-          69
+          1753,
+          1348
         ],
         [
-          48,
-          52
+          76,
+          304
         ]
       ]
     },
     "Random Forest": {
-      "accuracy": 0.8994910941475827,
-      "precision": 0.6779661016949152,
-      "recall": 0.4,
-      "f1_score": 0.5031446540880503,
-      "roc_auc": 0.8606851311953353,
+      "accuracy": 0.6205113473139903,
+      "precision": 0.19625564880568108,
+      "recall": 0.8,
+      "f1_score": 0.31518921721099014,
+      "roc_auc": 0.779989901390044,
+      "pr_auc": 0.3609180440891596,
+      "brier_score": 0.08518707567767952,
+      "log_loss": 0.2946942526595925,
+      "threshold": 0.08167904247136856,
       "confusion_matrix": [
         [
-          667,
-          19
+          1856,
+          1245
         ],
         [
-          60,
-          40
+          76,
+          304
+        ]
+      ]
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.6317150244182707,
+      "precision": 0.20171957671957672,
+      "recall": 0.8026315789473685,
+      "f1_score": 0.3224101479915433,
+      "roc_auc": 0.784554218503369,
+      "pr_auc": 0.3973751080538852,
+      "brier_score": 0.08328356907714765,
+      "log_loss": 0.28862024138283254,
+      "threshold": 0.08110387454538369,
+      "confusion_matrix": [
+        [
+          1894,
+          1207
+        ],
+        [
+          75,
+          305
         ]
       ]
     }
   },
   "test": {
-    "accuracy": 0.7965517241379311,
-    "precision": 0.7931034482758621,
-    "recall": 0.21800947867298578,
-    "f1_score": 0.3420074349442379,
-    "roc_auc": 0.8264209019841925,
+    "accuracy": 0.7597701149425288,
+    "precision": 0.5030120481927711,
+    "recall": 0.7914691943127962,
+    "f1_score": 0.6151012891344383,
+    "roc_auc": 0.8340117512531553,
+    "pr_auc": 0.7233553043106773,
+    "brier_score": 0.13440677838281992,
+    "log_loss": 0.43863021573980526,
+    "threshold": 0.08110387454538369,
     "confusion_matrix": [
       [
-        647,
-        12
+        494,
+        165
       ],
       [
-        165,
-        46
+        44,
+        167
       ]
     ]
   },
-  "source_data_note": "The customer_features.csv SHA-256 records the file used for model training. Its header was later corrected without changing any data rows; only observation dates from the file are used during training.",
-  "current_header_corrected_sha256": "d6358011f0c5f00992e738ddbd8d2a36cf116950f2105b549bd28ab925873c06"
+  "models": {
+    "Logistic Regression": {
+      "settings": {
+        "features": [
+          "customer_tenure",
+          "recency",
+          "frequency",
+          "monetary",
+          "average_purchase_gap"
+        ],
+        "balance": "weighted",
+        "C": 20
+      },
+      "trials": 25,
+      "validation": {
+        "accuracy": 0.5504165469692617,
+        "precision": 0.1713810316139767,
+        "recall": 0.8131578947368421,
+        "f1_score": 0.2830966559780119,
+        "roc_auc": 0.741418727405421,
+        "pr_auc": 0.27019742494561144,
+        "brier_score": 0.08998736654973269,
+        "log_loss": 0.3108568024565489,
+        "threshold": 0.08721530096266458,
+        "confusion_matrix": [
+          [
+            1607,
+            1494
+          ],
+          [
+            71,
+            309
+          ]
+        ]
+      },
+      "calibration": "sigmoid",
+      "calibration_comparison": {
+        "none": {
+          "accuracy": 0.5616202240735421,
+          "precision": 0.17406143344709898,
+          "recall": 0.8052631578947368,
+          "f1_score": 0.2862488306828812,
+          "roc_auc": 0.7482204382287547,
+          "pr_auc": 0.3052516614510522,
+          "brier_score": 0.15897624026788912,
+          "log_loss": 0.46442248015692333,
+          "threshold": 0.25234248506444334,
+          "confusion_matrix": [
+            [
+              1649,
+              1452
+            ],
+            [
+              74,
+              306
+            ]
+          ]
+        },
+        "sigmoid": {
+          "accuracy": 0.5504165469692617,
+          "precision": 0.1713810316139767,
+          "recall": 0.8131578947368421,
+          "f1_score": 0.2830966559780119,
+          "roc_auc": 0.741418727405421,
+          "pr_auc": 0.27019742494561144,
+          "brier_score": 0.08998736654973269,
+          "log_loss": 0.3108568024565489,
+          "threshold": 0.08721530096266458,
+          "confusion_matrix": [
+            [
+              1607,
+              1494
+            ],
+            [
+              71,
+              309
+            ]
+          ]
+        },
+        "isotonic": {
+          "accuracy": 0.5170927894283252,
+          "precision": 0.159958180867747,
+          "recall": 0.8052631578947368,
+          "f1_score": 0.26689925861317054,
+          "roc_auc": 0.7357698705001783,
+          "pr_auc": 0.28240759634589124,
+          "brier_score": 0.09090189546333326,
+          "log_loss": 0.45231278637979033,
+          "threshold": 0.1,
+          "confusion_matrix": [
+            [
+              1494,
+              1607
+            ],
+            [
+              74,
+              306
+            ]
+          ]
+        }
+      },
+      "search_validation": {
+        "accuracy": 0.5571200850159405,
+        "precision": 0.18021750388399793,
+        "recall": 0.8055555555555556,
+        "f1_score": 0.294540837917901,
+        "roc_auc": 0.7452265628473612,
+        "pr_auc": 0.3107639859592176,
+        "brier_score": 0.16173595036167457,
+        "log_loss": 0.4727575300304087,
+        "threshold": 0.25234248506444334,
+        "confusion_matrix": [
+          [
+            1749,
+            1583
+          ],
+          [
+            84,
+            348
+          ]
+        ]
+      },
+      "search_trials": [
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted",
+            "C": 0.2
+          },
+          "metrics": {
+            "accuracy": 0.5124867162592986,
+            "precision": 0.16515513126491646,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.2738425009893154,
+            "roc_auc": 0.7142930088702146,
+            "pr_auc": 0.258207637007604,
+            "brier_score": 0.0972122076586396,
+            "log_loss": 0.3380184871598363,
+            "threshold": 0.05623457441749554,
+            "confusion_matrix": [
+              [
+                1583,
+                1749
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted",
+            "C": 20
+          },
+          "metrics": {
+            "accuracy": 0.5714665249734325,
+            "precision": 0.1847303790710091,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.30021691973969633,
+            "roc_auc": 0.7431288487617269,
+            "pr_auc": 0.30408350204258133,
+            "brier_score": 0.1642960881488416,
+            "log_loss": 0.47861797604992834,
+            "threshold": 0.2714605854969374,
+            "confusion_matrix": [
+              [
+                1805,
+                1527
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted",
+            "C": 20
+          },
+          "metrics": {
+            "accuracy": 0.5749202975557917,
+            "precision": 0.1860215053763441,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3019197207678883,
+            "roc_auc": 0.7370708700146725,
+            "pr_auc": 0.28071423129922274,
+            "brier_score": 0.1648355044211267,
+            "log_loss": 0.4815387610632408,
+            "threshold": 0.2749385662478235,
+            "confusion_matrix": [
+              [
+                1818,
+                1514
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted",
+            "C": 0.05
+          },
+          "metrics": {
+            "accuracy": 0.5483528161530287,
+            "precision": 0.17653061224489797,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.28929765886287623,
+            "roc_auc": 0.7192936202258682,
+            "pr_auc": 0.23723650059714596,
+            "brier_score": 0.16012776860311986,
+            "log_loss": 0.4738385872252568,
+            "threshold": 0.2782254093480993,
+            "confusion_matrix": [
+              [
+                1718,
+                1614
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled",
+            "C": 5
+          },
+          "metrics": {
+            "accuracy": 0.5518065887353879,
+            "precision": 0.17968351199591628,
+            "recall": 0.8148148148148148,
+            "f1_score": 0.2944374738603095,
+            "roc_auc": 0.7411047752434307,
+            "pr_auc": 0.3089917806103998,
+            "brier_score": 0.16166227959225474,
+            "log_loss": 0.4757421257808378,
+            "threshold": 0.23438072469915497,
+            "confusion_matrix": [
+              [
+                1725,
+                1607
+              ],
+              [
+                80,
+                352
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "weighted",
+            "C": 0.01
+          },
+          "metrics": {
+            "accuracy": 0.4869819341126461,
+            "precision": 0.15823073415412678,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.2643809523809524,
+            "roc_auc": 0.6973456049086302,
+            "pr_auc": 0.2405210614869432,
+            "brier_score": 0.1620474283682139,
+            "log_loss": 0.4843314608724296,
+            "threshold": 0.26090680426108004,
+            "confusion_matrix": [
+              [
+                1486,
+                1846
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled",
+            "C": 0.05
+          },
+          "metrics": {
+            "accuracy": 0.5390541976620616,
+            "precision": 0.17343358395989975,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.28512566955088586,
+            "roc_auc": 0.7253658407807568,
+            "pr_auc": 0.28366174846931963,
+            "brier_score": 0.1593269616619528,
+            "log_loss": 0.468436701873757,
+            "threshold": 0.24767045389867015,
+            "confusion_matrix": [
+              [
+                1683,
+                1649
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled",
+            "C": 20
+          },
+          "metrics": {
+            "accuracy": 0.5549946865037194,
+            "precision": 0.17980422462648118,
+            "recall": 0.8078703703703703,
+            "f1_score": 0.2941424357353561,
+            "roc_auc": 0.7399018635231871,
+            "pr_auc": 0.30529609926413775,
+            "brier_score": 0.16415722128403873,
+            "log_loss": 0.4820120332666877,
+            "threshold": 0.2467397891791023,
+            "confusion_matrix": [
+              [
+                1740,
+                1592
+              ],
+              [
+                83,
+                349
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted",
+            "C": 0.01
+          },
+          "metrics": {
+            "accuracy": 0.5220510095642933,
+            "precision": 0.1680427391937834,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.2778000802890405,
+            "roc_auc": 0.7107395041349872,
+            "pr_auc": 0.22100092293395923,
+            "brier_score": 0.1596154047453853,
+            "log_loss": 0.4804735789029487,
+            "threshold": 0.2850641326125738,
+            "confusion_matrix": [
+              [
+                1619,
+                1713
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "weighted",
+            "C": 1
+          },
+          "metrics": {
+            "accuracy": 0.5523379383634431,
+            "precision": 0.17921146953405018,
+            "recall": 0.8101851851851852,
+            "f1_score": 0.29350104821802936,
+            "roc_auc": 0.7422302254235027,
+            "pr_auc": 0.305792816546064,
+            "brier_score": 0.16091243987294235,
+            "log_loss": 0.4704329239731293,
+            "threshold": 0.2509649040414013,
+            "confusion_matrix": [
+              [
+                1729,
+                1603
+              ],
+              [
+                82,
+                350
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted",
+            "C": 0.05
+          },
+          "metrics": {
+            "accuracy": 0.5175345377258236,
+            "precision": 0.16762728146013448,
+            "recall": 0.8078703703703703,
+            "f1_score": 0.27764518695306284,
+            "roc_auc": 0.7169572690187186,
+            "pr_auc": 0.25892458054080353,
+            "brier_score": 0.16074104272514517,
+            "log_loss": 0.4735617865390231,
+            "threshold": 0.24263939220492997,
+            "confusion_matrix": [
+              [
+                1599,
+                1733
+              ],
+              [
+                83,
+                349
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled",
+            "C": 0.01
+          },
+          "metrics": {
+            "accuracy": 0.5026567481402763,
+            "precision": 0.16292134831460675,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.27102803738317754,
+            "roc_auc": 0.7061574629851941,
+            "pr_auc": 0.24620580482680152,
+            "brier_score": 0.16008199362699227,
+            "log_loss": 0.47521779964022337,
+            "threshold": 0.24635375974278775,
+            "confusion_matrix": [
+              [
+                1544,
+                1788
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled",
+            "C": 0.2
+          },
+          "metrics": {
+            "accuracy": 0.5512752391073327,
+            "precision": 0.17851662404092072,
+            "recall": 0.8078703703703703,
+            "f1_score": 0.29241726015919567,
+            "roc_auc": 0.735978419145436,
+            "pr_auc": 0.300291178860664,
+            "brier_score": 0.16029839269945328,
+            "log_loss": 0.4701709692836256,
+            "threshold": 0.2464520853280455,
+            "confusion_matrix": [
+              [
+                1726,
+                1606
+              ],
+              [
+                83,
+                349
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled",
+            "C": 0.01
+          },
+          "metrics": {
+            "accuracy": 0.529489904357067,
+            "precision": 0.171007371007371,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.2821240372922578,
+            "roc_auc": 0.7143458077675514,
+            "pr_auc": 0.22636132673927717,
+            "brier_score": 0.15908821374966392,
+            "log_loss": 0.4745839724121086,
+            "threshold": 0.2694103346743147,
+            "confusion_matrix": [
+              [
+                1645,
+                1687
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled",
+            "C": 1
+          },
+          "metrics": {
+            "accuracy": 0.5541976620616366,
+            "precision": 0.1788659793814433,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.2925801011804384,
+            "roc_auc": 0.7390251239384642,
+            "pr_auc": 0.30230680637998625,
+            "brier_score": 0.16366008746409258,
+            "log_loss": 0.4794108194757808,
+            "threshold": 0.2483031187138051,
+            "confusion_matrix": [
+              [
+                1739,
+                1593
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted",
+            "C": 0.01
+          },
+          "metrics": {
+            "accuracy": 0.49309245483528164,
+            "precision": 0.15990783410138248,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.26671790930053807,
+            "roc_auc": 0.6972771747587925,
+            "pr_auc": 0.23609935800428505,
+            "brier_score": 0.16161082570775792,
+            "log_loss": 0.4831609993254573,
+            "threshold": 0.26251410593719526,
+            "confusion_matrix": [
+              [
+                1509,
+                1823
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted",
+            "C": 5
+          },
+          "metrics": {
+            "accuracy": 0.5308182784272051,
+            "precision": 0.17431640625,
+            "recall": 0.8263888888888888,
+            "f1_score": 0.2879032258064516,
+            "roc_auc": 0.7371834150326797,
+            "pr_auc": 0.2924895405247606,
+            "brier_score": 0.09553677469156806,
+            "log_loss": 0.3355057833753244,
+            "threshold": 0.05184134860997418,
+            "confusion_matrix": [
+              [
+                1641,
+                1691
+              ],
+              [
+                75,
+                357
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled",
+            "C": 0.2
+          },
+          "metrics": {
+            "accuracy": 0.5592454835281615,
+            "precision": 0.1809672386895476,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.29554140127388534,
+            "roc_auc": 0.7313977674403095,
+            "pr_auc": 0.2734828158514776,
+            "brier_score": 0.16224885469032127,
+            "log_loss": 0.4759308156058634,
+            "threshold": 0.2601036980656234,
+            "confusion_matrix": [
+              [
+                1757,
+                1575
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted",
+            "C": 20
+          },
+          "metrics": {
+            "accuracy": 0.5249734325185972,
+            "precision": 0.17435158501440923,
+            "recall": 0.8402777777777778,
+            "f1_score": 0.28878281622911695,
+            "roc_auc": 0.7326350679160551,
+            "pr_auc": 0.2686274207326749,
+            "brier_score": 0.09701945178589842,
+            "log_loss": 0.3387627417769961,
+            "threshold": 0.04888428856038131,
+            "confusion_matrix": [
+              [
+                1613,
+                1719
+              ],
+              [
+                69,
+                363
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled",
+            "C": 1
+          },
+          "metrics": {
+            "accuracy": 0.55605738575983,
+            "precision": 0.18050541516245489,
+            "recall": 0.8101851851851852,
+            "f1_score": 0.2952340784479123,
+            "roc_auc": 0.7345531962785113,
+            "pr_auc": 0.28100389862209646,
+            "brier_score": 0.16361161779534578,
+            "log_loss": 0.4808218855280828,
+            "threshold": 0.2484241172723347,
+            "confusion_matrix": [
+              [
+                1743,
+                1589
+              ],
+              [
+                82,
+                350
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "weighted",
+            "C": 20
+          },
+          "metrics": {
+            "accuracy": 0.5571200850159405,
+            "precision": 0.18021750388399793,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.294540837917901,
+            "roc_auc": 0.7452265628473612,
+            "pr_auc": 0.3107639859592176,
+            "brier_score": 0.16173595036167457,
+            "log_loss": 0.4727575300304087,
+            "threshold": 0.25234248506444334,
+            "confusion_matrix": [
+              [
+                1749,
+                1583
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled",
+            "C": 0.05
+          },
+          "metrics": {
+            "accuracy": 0.5502125398512221,
+            "precision": 0.17716333845366103,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.290146750524109,
+            "roc_auc": 0.7245853202392067,
+            "pr_auc": 0.2542767099960957,
+            "brier_score": 0.1605358781189354,
+            "log_loss": 0.47254256506156717,
+            "threshold": 0.26339205331890303,
+            "confusion_matrix": [
+              [
+                1725,
+                1607
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted",
+            "C": 0.05
+          },
+          "metrics": {
+            "accuracy": 0.49787460148777896,
+            "precision": 0.1612453531598513,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.26857585139318885,
+            "roc_auc": 0.7011245470410385,
+            "pr_auc": 0.24820890348908797,
+            "brier_score": 0.09836590527786016,
+            "log_loss": 0.3376378594786408,
+            "threshold": 0.06158894840442909,
+            "confusion_matrix": [
+              [
+                1527,
+                1805
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled",
+            "C": 0.05
+          },
+          "metrics": {
+            "accuracy": 0.5318809776833157,
+            "precision": 0.17111770524233433,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.28198859005704974,
+            "roc_auc": 0.7248694616735583,
+            "pr_auc": 0.2787709820885345,
+            "brier_score": 0.16095162542505462,
+            "log_loss": 0.47206374331673634,
+            "threshold": 0.24287964250249192,
+            "confusion_matrix": [
+              [
+                1656,
+                1676
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted",
+            "C": 1
+          },
+          "metrics": {
+            "accuracy": 0.5685441020191286,
+            "precision": 0.18398727465535525,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.2993960310612597,
+            "roc_auc": 0.7342753073451602,
+            "pr_auc": 0.2748013970493779,
+            "brier_score": 0.1635991414523404,
+            "log_loss": 0.47790549864190857,
+            "threshold": 0.2725156409461081,
+            "confusion_matrix": [
+              [
+                1793,
+                1539
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        }
+      ],
+      "selection_rank": 4.0,
+      "test": {
+        "accuracy": 0.6310344827586207,
+        "precision": 0.3799126637554585,
+        "recall": 0.8246445497630331,
+        "f1_score": 0.5201793721973094,
+        "roc_auc": 0.8011564268711029,
+        "pr_auc": 0.6581640704226543,
+        "brier_score": 0.15820625862573848,
+        "log_loss": 0.49004450445416214,
+        "threshold": 0.08721530096266458,
+        "confusion_matrix": [
+          [
+            375,
+            284
+          ],
+          [
+            37,
+            174
+          ]
+        ]
+      },
+      "explanations": {
+        "native_method": "standardized signed coefficients",
+        "native": {
+          "customer_tenure": -0.14364204290120716,
+          "recency": 0.27767403086500214,
+          "frequency": 2.978160898116458,
+          "monetary": -5.034583827576056,
+          "average_purchase_gap": -0.29894611889083483
+        },
+        "permutation_pr_auc": {
+          "customer_tenure": 0.008091133117457395,
+          "recency": 0.22392518546765175,
+          "frequency": 0.297041322607186,
+          "monetary": 0.4527793989344769,
+          "average_bill": 0.0,
+          "average_purchase_gap": -0.004372819565120945,
+          "campaigns_sent": 0.0,
+          "previous_redemptions": 0.0,
+          "campaigns_since_last_purchase": 0.0
+        },
+        "permutation_std": {
+          "customer_tenure": 0.00605375785164368,
+          "recency": 0.008623840233920708,
+          "frequency": 0.011724936820164835,
+          "monetary": 0.003542845710455793,
+          "average_bill": 0.0,
+          "average_purchase_gap": 0.004349895163361397,
+          "campaigns_sent": 0.0,
+          "previous_redemptions": 0.0,
+          "campaigns_since_last_purchase": 0.0
+        }
+      },
+      "segment_audit": [
+        {
+          "segment": "Potential Loyalists",
+          "sample_count": 134,
+          "actual_churn_count": 14,
+          "predicted_churn_count": 50,
+          "actual_churn_rate": 0.1044776119,
+          "predicted_churn_rate": 0.3731343284,
+          "true_positives": 8,
+          "true_negatives": 78,
+          "false_positives": 42,
+          "false_negatives": 6,
+          "accuracy": 0.6417910448,
+          "precision": 0.16,
+          "recall": 0.5714285714,
+          "f1_score": 0.25,
+          "false_positive_rate": 0.35,
+          "false_negative_rate": 0.4285714286,
+          "average_predicted_probability": 0.1031379844,
+          "brier_score": 0.0938285946,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Regular Customers",
+          "sample_count": 285,
+          "actual_churn_count": 50,
+          "predicted_churn_count": 217,
+          "actual_churn_rate": 0.1754385965,
+          "predicted_churn_rate": 0.7614035088,
+          "true_positives": 45,
+          "true_negatives": 63,
+          "false_positives": 172,
+          "false_negatives": 5,
+          "accuracy": 0.3789473684,
+          "precision": 0.2073732719,
+          "recall": 0.9,
+          "f1_score": 0.3370786517,
+          "false_positive_rate": 0.7319148936,
+          "false_negative_rate": 0.1,
+          "average_predicted_probability": 0.1443850479,
+          "brier_score": 0.1348127639,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Loyal Customers",
+          "sample_count": 111,
+          "actual_churn_count": 12,
+          "predicted_churn_count": 32,
+          "actual_churn_rate": 0.1081081081,
+          "predicted_churn_rate": 0.2882882883,
+          "true_positives": 5,
+          "true_negatives": 72,
+          "false_positives": 27,
+          "false_negatives": 7,
+          "accuracy": 0.6936936937,
+          "precision": 0.15625,
+          "recall": 0.4166666667,
+          "f1_score": 0.2272727273,
+          "false_positive_rate": 0.2727272727,
+          "false_negative_rate": 0.5833333333,
+          "average_predicted_probability": 0.081028672,
+          "brier_score": 0.0999006234,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Champions",
+          "sample_count": 170,
+          "actual_churn_count": 14,
+          "predicted_churn_count": 8,
+          "actual_churn_rate": 0.0823529412,
+          "predicted_churn_rate": 0.0470588235,
+          "true_positives": 0,
+          "true_negatives": 148,
+          "false_positives": 8,
+          "false_negatives": 14,
+          "accuracy": 0.8705882353,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "false_positive_rate": 0.0512820513,
+          "false_negative_rate": 1.0,
+          "average_predicted_probability": 0.0437806787,
+          "brier_score": 0.0802630469,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Inactive",
+          "sample_count": 51,
+          "actual_churn_count": 38,
+          "predicted_churn_count": 44,
+          "actual_churn_rate": 0.7450980392,
+          "predicted_churn_rate": 0.862745098,
+          "true_positives": 34,
+          "true_negatives": 3,
+          "false_positives": 10,
+          "false_negatives": 4,
+          "accuracy": 0.7254901961,
+          "precision": 0.7727272727,
+          "recall": 0.8947368421,
+          "f1_score": 0.8292682927,
+          "false_positive_rate": 0.7692307692,
+          "false_negative_rate": 0.1052631579,
+          "average_predicted_probability": 0.2211956673,
+          "brier_score": 0.4443124321,
+          "reliability_warning": true
+        },
+        {
+          "segment": "At Risk",
+          "sample_count": 70,
+          "actual_churn_count": 34,
+          "predicted_churn_count": 58,
+          "actual_churn_rate": 0.4857142857,
+          "predicted_churn_rate": 0.8285714286,
+          "true_positives": 33,
+          "true_negatives": 11,
+          "false_positives": 25,
+          "false_negatives": 1,
+          "accuracy": 0.6285714286,
+          "precision": 0.5689655172,
+          "recall": 0.9705882353,
+          "f1_score": 0.7173913043,
+          "false_positive_rate": 0.6944444444,
+          "false_negative_rate": 0.0294117647,
+          "average_predicted_probability": 0.1948898812,
+          "brier_score": 0.3016910025,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Lost",
+          "sample_count": 49,
+          "actual_churn_count": 49,
+          "predicted_churn_count": 49,
+          "actual_churn_rate": 1.0,
+          "predicted_churn_rate": 1.0,
+          "true_positives": 49,
+          "true_negatives": 0,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "average_predicted_probability": 0.3954762873,
+          "brier_score": 0.3700568209,
+          "reliability_warning": true
+        }
+      ]
+    },
+    "Decision Tree": {
+      "settings": {
+        "min_samples_leaf": 60,
+        "max_depth": 5,
+        "features": [
+          "customer_tenure",
+          "recency",
+          "frequency",
+          "monetary",
+          "average_purchase_gap"
+        ],
+        "balance": "unweighted"
+      },
+      "trials": 25,
+      "validation": {
+        "accuracy": 0.5909221488078138,
+        "precision": 0.18401937046004843,
+        "recall": 0.8,
+        "f1_score": 0.2992125984251969,
+        "roc_auc": 0.7457921044145353,
+        "pr_auc": 0.2856806965481241,
+        "brier_score": 0.08772155637029744,
+        "log_loss": 0.3043833587583875,
+        "threshold": 0.08529412204636469,
+        "confusion_matrix": [
+          [
+            1753,
+            1348
+          ],
+          [
+            76,
+            304
+          ]
+        ]
+      },
+      "calibration": "isotonic",
+      "calibration_comparison": {
+        "none": {
+          "accuracy": 0.5745475438092502,
+          "precision": 0.17900874635568514,
+          "recall": 0.8078947368421052,
+          "f1_score": 0.29307875894988067,
+          "roc_auc": 0.7566290161068586,
+          "pr_auc": 0.3220406911086167,
+          "brier_score": 0.08963043528277898,
+          "log_loss": 0.3824155183115174,
+          "threshold": 0.05,
+          "confusion_matrix": [
+            [
+              1693,
+              1408
+            ],
+            [
+              73,
+              307
+            ]
+          ]
+        },
+        "sigmoid": {
+          "accuracy": 0.5874748635449584,
+          "precision": 0.18307322929171668,
+          "recall": 0.8026315789473685,
+          "f1_score": 0.2981427174975562,
+          "roc_auc": 0.750566879953835,
+          "pr_auc": 0.30073717375418574,
+          "brier_score": 0.08776768491652104,
+          "log_loss": 0.30634496865169136,
+          "threshold": 0.06797088807234371,
+          "confusion_matrix": [
+            [
+              1740,
+              1361
+            ],
+            [
+              75,
+              305
+            ]
+          ]
+        },
+        "isotonic": {
+          "accuracy": 0.5909221488078138,
+          "precision": 0.18401937046004843,
+          "recall": 0.8,
+          "f1_score": 0.2992125984251969,
+          "roc_auc": 0.7457921044145353,
+          "pr_auc": 0.2856806965481241,
+          "brier_score": 0.08772155637029744,
+          "log_loss": 0.3043833587583875,
+          "threshold": 0.08529412204636469,
+          "confusion_matrix": [
+            [
+              1753,
+              1348
+            ],
+            [
+              76,
+              304
+            ]
+          ]
+        }
+      },
+      "search_validation": {
+        "accuracy": 0.6105207226354942,
+        "precision": 0.20046349942062572,
+        "recall": 0.8009259259259259,
+        "f1_score": 0.3206672845227062,
+        "roc_auc": 0.7534336651327197,
+        "pr_auc": 0.3212279105900302,
+        "brier_score": 0.09492727668688694,
+        "log_loss": 0.39036533939335905,
+        "threshold": 0.0935672514619883,
+        "confusion_matrix": [
+          [
+            1952,
+            1380
+          ],
+          [
+            86,
+            346
+          ]
+        ]
+      },
+      "search_trials": [
+        {
+          "settings": {
+            "min_samples_leaf": 60,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6017534537725824,
+            "precision": 0.1970471323111868,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.31646146830825356,
+            "roc_auc": 0.7555987672846916,
+            "pr_auc": 0.26365870310566053,
+            "brier_score": 0.09652343809302175,
+            "log_loss": 0.44162323253011476,
+            "threshold": 0.0963855421686747,
+            "confusion_matrix": [
+              [
+                1918,
+                1414
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 30,
+            "max_depth": 2,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.40462274176408075,
+            "precision": 0.14149821640903687,
+            "recall": 0.8263888888888888,
+            "f1_score": 0.2416243654822335,
+            "roc_auc": 0.6794759570494865,
+            "pr_auc": 0.22225200183485602,
+            "brier_score": 0.10007613759418137,
+            "log_loss": 0.34510866080067004,
+            "threshold": 0.049783549783549784,
+            "confusion_matrix": [
+              [
+                1166,
+                2166
+              ],
+              [
+                75,
+                357
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 15,
+            "max_depth": 8,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5685441020191286,
+            "precision": 0.1849894291754757,
+            "recall": 0.8101851851851852,
+            "f1_score": 0.30120481927710846,
+            "roc_auc": 0.7373213174158552,
+            "pr_auc": 0.3064180794060256,
+            "brier_score": 0.17017487766509862,
+            "log_loss": 1.3138876906530015,
+            "threshold": 0.1111111111111111,
+            "confusion_matrix": [
+              [
+                1790,
+                1542
+              ],
+              [
+                82,
+                350
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 30,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5555260361317748,
+            "precision": 0.17965926690758904,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.29379485014774165,
+            "roc_auc": 0.7394718303988262,
+            "pr_auc": 0.2971721049013111,
+            "brier_score": 0.168545059470181,
+            "log_loss": 0.8824679011123865,
+            "threshold": 0.19332406119610568,
+            "confusion_matrix": [
+              [
+                1743,
+                1589
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 15,
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5329436769394261,
+            "precision": 0.1724308300395257,
+            "recall": 0.8078703703703703,
+            "f1_score": 0.28420195439739415,
+            "roc_auc": 0.7270376900760305,
+            "pr_auc": 0.24653250693654388,
+            "brier_score": 0.16762454904359533,
+            "log_loss": 0.641009979186717,
+            "threshold": 0.28773584905660377,
+            "confusion_matrix": [
+              [
+                1657,
+                1675
+              ],
+              [
+                83,
+                349
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 60,
+            "max_depth": 8,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6017534537725824,
+            "precision": 0.1970471323111868,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.31646146830825356,
+            "roc_auc": 0.7555987672846916,
+            "pr_auc": 0.26365870310566053,
+            "brier_score": 0.09652343809302175,
+            "log_loss": 0.44162323253011476,
+            "threshold": 0.0963855421686747,
+            "confusion_matrix": [
+              [
+                1918,
+                1414
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 5,
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.4226886291179596,
+            "precision": 0.14997989545637314,
+            "recall": 0.8634259259259259,
+            "f1_score": 0.25556697499143544,
+            "roc_auc": 0.7165452986750256,
+            "pr_auc": 0.2639756809375922,
+            "brier_score": 0.0984466773213962,
+            "log_loss": 0.447806643231734,
+            "threshold": 0.03987730061349693,
+            "confusion_matrix": [
+              [
+                1218,
+                2114
+              ],
+              [
+                59,
+                373
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 5,
+            "max_depth": 5,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5515409139213603,
+            "precision": 0.17761806981519507,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.2907563025210084,
+            "roc_auc": 0.7221430238762172,
+            "pr_auc": 0.33043549607203754,
+            "brier_score": 0.172735438622964,
+            "log_loss": 1.0541422962125147,
+            "threshold": 0.20714735974397516,
+            "confusion_matrix": [
+              [
+                1730,
+                1602
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 15,
+            "max_depth": 8,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5425079702444209,
+            "precision": 0.17555331991951711,
+            "recall": 0.8078703703703703,
+            "f1_score": 0.2884297520661157,
+            "roc_auc": 0.7355595015784091,
+            "pr_auc": 0.3136290232534611,
+            "brier_score": 0.166055078738069,
+            "log_loss": 1.0580049374607892,
+            "threshold": 0.12338858195211788,
+            "confusion_matrix": [
+              [
+                1693,
+                1639
+              ],
+              [
+                83,
+                349
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 30,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6025504782146652,
+            "precision": 0.19772727272727272,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.3175182481751825,
+            "roc_auc": 0.7420669656751591,
+            "pr_auc": 0.3085292251422553,
+            "brier_score": 0.16581720792483154,
+            "log_loss": 0.9255319471453688,
+            "threshold": 0.25780400683335947,
+            "confusion_matrix": [
+              [
+                1920,
+                1412
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 15,
+            "max_depth": 8,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5818278427205101,
+            "precision": 0.18865866957470012,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3053839364518976,
+            "roc_auc": 0.7393717903828197,
+            "pr_auc": 0.31693216513330313,
+            "brier_score": 0.16551620924451585,
+            "log_loss": 1.083473798374978,
+            "threshold": 0.18809201623815966,
+            "confusion_matrix": [
+              [
+                1844,
+                1488
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 60,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5217853347502657,
+            "precision": 0.1679611650485437,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.27768860353130015,
+            "roc_auc": 0.7367943705259883,
+            "pr_auc": 0.34092847865130493,
+            "brier_score": 0.15943573663683097,
+            "log_loss": 0.7159536007528338,
+            "threshold": 0.23636363636363636,
+            "confusion_matrix": [
+              [
+                1618,
+                1714
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 15,
+            "max_depth": 5,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5624335812964931,
+            "precision": 0.18143681174619822,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.29585292860196666,
+            "roc_auc": 0.728807842581477,
+            "pr_auc": 0.33307970930867403,
+            "brier_score": 0.17020810472211112,
+            "log_loss": 0.9999643769474095,
+            "threshold": 0.2537010748326911,
+            "confusion_matrix": [
+              [
+                1771,
+                1561
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 30,
+            "max_depth": 2,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5045164718384697,
+            "precision": 0.16996775679410409,
+            "recall": 0.8541666666666666,
+            "f1_score": 0.2835190165194007,
+            "roc_auc": 0.7030496226268285,
+            "pr_auc": 0.215696061145266,
+            "brier_score": 0.16544745088186408,
+            "log_loss": 0.5057067736757792,
+            "threshold": 0.29814814814814816,
+            "confusion_matrix": [
+              [
+                1530,
+                1802
+              ],
+              [
+                63,
+                369
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 15,
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.5621679064824655,
+            "precision": 0.18464730290456433,
+            "recall": 0.8240740740740741,
+            "f1_score": 0.3016949152542373,
+            "roc_auc": 0.7336649937752877,
+            "pr_auc": 0.26082236907213374,
+            "brier_score": 0.0976997499054342,
+            "log_loss": 0.3901532844455894,
+            "threshold": 0.06346967559943582,
+            "confusion_matrix": [
+              [
+                1760,
+                1572
+              ],
+              [
+                76,
+                356
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 5,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.11477151965993623,
+            "precision": 0.11477151965993623,
+            "recall": 1.0,
+            "f1_score": 0.20591039084842708,
+            "roc_auc": 0.695980128162376,
+            "pr_auc": 0.26388258560275457,
+            "brier_score": 0.11817988908526876,
+            "log_loss": 1.8732872075287703,
+            "threshold": 0.0,
+            "confusion_matrix": [
+              [
+                0,
+                3332
+              ],
+              [
+                0,
+                432
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 60,
+            "max_depth": 5,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6105207226354942,
+            "precision": 0.20046349942062572,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3206672845227062,
+            "roc_auc": 0.7534336651327197,
+            "pr_auc": 0.3212279105900302,
+            "brier_score": 0.09492727668688694,
+            "log_loss": 0.39036533939335905,
+            "threshold": 0.0935672514619883,
+            "confusion_matrix": [
+              [
+                1952,
+                1380
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 15,
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5563230605738576,
+            "precision": 0.18125643666323377,
+            "recall": 0.8148148148148148,
+            "f1_score": 0.2965459140690817,
+            "roc_auc": 0.7275128801520608,
+            "pr_auc": 0.23233313664289973,
+            "brier_score": 0.1680039987067795,
+            "log_loss": 0.5599926218399338,
+            "threshold": 0.295668549905838,
+            "confusion_matrix": [
+              [
+                1742,
+                1590
+              ],
+              [
+                80,
+                352
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 5,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.11477151965993623,
+            "precision": 0.11477151965993623,
+            "recall": 1.0,
+            "f1_score": 0.20591039084842708,
+            "roc_auc": 0.6850000416833399,
+            "pr_auc": 0.2415039270362653,
+            "brier_score": 0.1798851604873733,
+            "log_loss": 2.191021988362433,
+            "threshold": 0.0,
+            "confusion_matrix": [
+              [
+                0,
+                3332
+              ],
+              [
+                0,
+                432
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 5,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.11477151965993623,
+            "precision": 0.11477151965993623,
+            "recall": 1.0,
+            "f1_score": 0.20591039084842708,
+            "roc_auc": 0.6891211345649371,
+            "pr_auc": 0.27450882610614674,
+            "brier_score": 0.11702229943803677,
+            "log_loss": 1.9227097680315688,
+            "threshold": 0.0,
+            "confusion_matrix": [
+              [
+                0,
+                3332
+              ],
+              [
+                0,
+                432
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 15,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.11477151965993623,
+            "precision": 0.11477151965993623,
+            "recall": 1.0,
+            "f1_score": 0.20591039084842708,
+            "roc_auc": 0.7288248632786448,
+            "pr_auc": 0.3066408438164247,
+            "brier_score": 0.16798331005271594,
+            "log_loss": 1.270511685097369,
+            "threshold": 0.0,
+            "confusion_matrix": [
+              [
+                0,
+                3332
+              ],
+              [
+                0,
+                432
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 5,
+            "max_depth": 2,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5650903294367694,
+            "precision": 0.18405873099108547,
+            "recall": 0.8125,
+            "f1_score": 0.30012825994014536,
+            "roc_auc": 0.7031711990351696,
+            "pr_auc": 0.21899763113901885,
+            "brier_score": 0.16538986535077138,
+            "log_loss": 0.4944170864038829,
+            "threshold": 0.35494880546075086,
+            "confusion_matrix": [
+              [
+                1776,
+                1556
+              ],
+              [
+                81,
+                351
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 60,
+            "max_depth": 2,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.519394261424017,
+            "precision": 0.17198666031443544,
+            "recall": 0.8356481481481481,
+            "f1_score": 0.2852627419992098,
+            "roc_auc": 0.707718504068294,
+            "pr_auc": 0.21523070741862757,
+            "brier_score": 0.16371358475353187,
+            "log_loss": 0.501826057194812,
+            "threshold": 0.29814814814814816,
+            "confusion_matrix": [
+              [
+                1594,
+                1738
+              ],
+              [
+                71,
+                361
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 30,
+            "max_depth": 5,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.5579171094580234,
+            "precision": 0.18280123583934088,
+            "recall": 0.8217592592592593,
+            "f1_score": 0.2990732940185341,
+            "roc_auc": 0.7404889038948913,
+            "pr_auc": 0.25844624707328034,
+            "brier_score": 0.09832156896982643,
+            "log_loss": 0.4919720918266023,
+            "threshold": 0.06418918918918919,
+            "confusion_matrix": [
+              [
+                1745,
+                1587
+              ],
+              [
+                77,
+                355
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "min_samples_leaf": 15,
+            "max_depth": 5,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.5953772582359192,
+            "precision": 0.19677598665925514,
+            "recall": 0.8194444444444444,
+            "f1_score": 0.31734648139847604,
+            "roc_auc": 0.7480474828820417,
+            "pr_auc": 0.3188940934795609,
+            "brier_score": 0.09760628301880686,
+            "log_loss": 0.6406354285378442,
+            "threshold": 0.06569343065693431,
+            "confusion_matrix": [
+              [
+                1887,
+                1445
+              ],
+              [
+                78,
+                354
+              ]
+            ]
+          }
+        }
+      ],
+      "selection_rank": 3.0,
+      "test": {
+        "accuracy": 0.7770114942528735,
+        "precision": 0.5298245614035088,
+        "recall": 0.7156398104265402,
+        "f1_score": 0.6088709677419355,
+        "roc_auc": 0.7959963753784637,
+        "pr_auc": 0.6124845069561999,
+        "brier_score": 0.15300229328603507,
+        "log_loss": 0.494697902400171,
+        "threshold": 0.08529412204636469,
+        "confusion_matrix": [
+          [
+            525,
+            134
+          ],
+          [
+            60,
+            151
+          ]
+        ]
+      },
+      "explanations": {
+        "native_method": "impurity importance",
+        "native": {
+          "customer_tenure": 0.3164105397042407,
+          "recency": 0.32518641723235364,
+          "frequency": 0.28387882197485653,
+          "monetary": 0.05615623531561684,
+          "average_purchase_gap": 0.018367985772932183
+        },
+        "permutation_pr_auc": {
+          "customer_tenure": 0.029042140576247433,
+          "recency": 0.34166926578901125,
+          "frequency": 0.015726223107853966,
+          "monetary": 0.020159076289374724,
+          "average_bill": 0.0,
+          "average_purchase_gap": 0.006261280470609076,
+          "campaigns_sent": 0.0,
+          "previous_redemptions": 0.0,
+          "campaigns_since_last_purchase": 0.0
+        },
+        "permutation_std": {
+          "customer_tenure": 0.010739034790971368,
+          "recency": 0.004476027382390238,
+          "frequency": 0.002985198155829139,
+          "monetary": 0.00689414712545371,
+          "average_bill": 0.0,
+          "average_purchase_gap": 0.0013012718369895032,
+          "campaigns_sent": 0.0,
+          "previous_redemptions": 0.0,
+          "campaigns_since_last_purchase": 0.0
+        }
+      },
+      "segment_audit": [
+        {
+          "segment": "Potential Loyalists",
+          "sample_count": 134,
+          "actual_churn_count": 14,
+          "predicted_churn_count": 11,
+          "actual_churn_rate": 0.1044776119,
+          "predicted_churn_rate": 0.0820895522,
+          "true_positives": 5,
+          "true_negatives": 114,
+          "false_positives": 6,
+          "false_negatives": 9,
+          "accuracy": 0.8880597015,
+          "precision": 0.4545454545,
+          "recall": 0.3571428571,
+          "f1_score": 0.4,
+          "false_positive_rate": 0.05,
+          "false_negative_rate": 0.6428571429,
+          "average_predicted_probability": 0.058085666,
+          "brier_score": 0.0899206299,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Regular Customers",
+          "sample_count": 285,
+          "actual_churn_count": 50,
+          "predicted_churn_count": 94,
+          "actual_churn_rate": 0.1754385965,
+          "predicted_churn_rate": 0.3298245614,
+          "true_positives": 24,
+          "true_negatives": 165,
+          "false_positives": 70,
+          "false_negatives": 26,
+          "accuracy": 0.6631578947,
+          "precision": 0.2553191489,
+          "recall": 0.48,
+          "f1_score": 0.3333333333,
+          "false_positive_rate": 0.2978723404,
+          "false_negative_rate": 0.52,
+          "average_predicted_probability": 0.0913009317,
+          "brier_score": 0.1471342124,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Loyal Customers",
+          "sample_count": 111,
+          "actual_churn_count": 12,
+          "predicted_churn_count": 10,
+          "actual_churn_rate": 0.1081081081,
+          "predicted_churn_rate": 0.0900900901,
+          "true_positives": 1,
+          "true_negatives": 90,
+          "false_positives": 9,
+          "false_negatives": 11,
+          "accuracy": 0.8198198198,
+          "precision": 0.1,
+          "recall": 0.0833333333,
+          "f1_score": 0.0909090909,
+          "false_positive_rate": 0.0909090909,
+          "false_negative_rate": 0.9166666667,
+          "average_predicted_probability": 0.0570733332,
+          "brier_score": 0.1002054673,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Champions",
+          "sample_count": 170,
+          "actual_churn_count": 14,
+          "predicted_churn_count": 0,
+          "actual_churn_rate": 0.0823529412,
+          "predicted_churn_rate": 0.0,
+          "true_positives": 0,
+          "true_negatives": 156,
+          "false_positives": 0,
+          "false_negatives": 14,
+          "accuracy": 0.9176470588,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 1.0,
+          "average_predicted_probability": 0.0464665169,
+          "brier_score": 0.07632267,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Inactive",
+          "sample_count": 51,
+          "actual_churn_count": 38,
+          "predicted_churn_count": 51,
+          "actual_churn_rate": 0.7450980392,
+          "predicted_churn_rate": 1.0,
+          "true_positives": 38,
+          "true_negatives": 0,
+          "false_positives": 13,
+          "false_negatives": 0,
+          "accuracy": 0.7450980392,
+          "precision": 0.7450980392,
+          "recall": 1.0,
+          "f1_score": 0.8539325843,
+          "false_positive_rate": 1.0,
+          "false_negative_rate": 0.0,
+          "average_predicted_probability": 0.2534402557,
+          "brier_score": 0.4685759293,
+          "reliability_warning": true
+        },
+        {
+          "segment": "At Risk",
+          "sample_count": 70,
+          "actual_churn_count": 34,
+          "predicted_churn_count": 70,
+          "actual_churn_rate": 0.4857142857,
+          "predicted_churn_rate": 1.0,
+          "true_positives": 34,
+          "true_negatives": 0,
+          "false_positives": 36,
+          "false_negatives": 0,
+          "accuracy": 0.4857142857,
+          "precision": 0.4857142857,
+          "recall": 1.0,
+          "f1_score": 0.6538461538,
+          "false_positive_rate": 1.0,
+          "false_negative_rate": 0.0,
+          "average_predicted_probability": 0.1508849304,
+          "brier_score": 0.3621801326,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Lost",
+          "sample_count": 49,
+          "actual_churn_count": 49,
+          "predicted_churn_count": 49,
+          "actual_churn_rate": 1.0,
+          "predicted_churn_rate": 1.0,
+          "true_positives": 49,
+          "true_negatives": 0,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "average_predicted_probability": 0.6658986175,
+          "brier_score": 0.1179946484,
+          "reliability_warning": true
+        }
+      ]
+    },
+    "Random Forest": {
+      "settings": {
+        "n_estimators": 120,
+        "min_samples_leaf": 10,
+        "max_features": "sqrt",
+        "max_depth": null,
+        "features": [
+          "customer_tenure",
+          "recency",
+          "frequency",
+          "monetary",
+          "average_purchase_gap",
+          "campaigns_sent",
+          "previous_redemptions"
+        ],
+        "balance": "unweighted"
+      },
+      "trials": 25,
+      "validation": {
+        "accuracy": 0.6205113473139903,
+        "precision": 0.19625564880568108,
+        "recall": 0.8,
+        "f1_score": 0.31518921721099014,
+        "roc_auc": 0.779989901390044,
+        "pr_auc": 0.3609180440891596,
+        "brier_score": 0.08518707567767952,
+        "log_loss": 0.2946942526595925,
+        "threshold": 0.08167904247136856,
+        "confusion_matrix": [
+          [
+            1856,
+            1245
+          ],
+          [
+            76,
+            304
+          ]
+        ]
+      },
+      "calibration": "none",
+      "calibration_comparison": {
+        "none": {
+          "accuracy": 0.6205113473139903,
+          "precision": 0.19625564880568108,
+          "recall": 0.8,
+          "f1_score": 0.31518921721099014,
+          "roc_auc": 0.779989901390044,
+          "pr_auc": 0.3609180440891596,
+          "brier_score": 0.08518707567767952,
+          "log_loss": 0.2946942526595925,
+          "threshold": 0.08167904247136856,
+          "confusion_matrix": [
+            [
+              1856,
+              1245
+            ],
+            [
+              76,
+              304
+            ]
+          ]
+        },
+        "sigmoid": {
+          "accuracy": 0.6001149095087619,
+          "precision": 0.188039457459926,
+          "recall": 0.8026315789473685,
+          "f1_score": 0.3046953046953047,
+          "roc_auc": 0.773992684872452,
+          "pr_auc": 0.36260993294582955,
+          "brier_score": 0.08524155244426902,
+          "log_loss": 0.2974154414381325,
+          "threshold": 0.07437550441933273,
+          "confusion_matrix": [
+            [
+              1784,
+              1317
+            ],
+            [
+              75,
+              305
+            ]
+          ]
+        },
+        "isotonic": {
+          "accuracy": 0.6259695489801781,
+          "precision": 0.19908616187989556,
+          "recall": 0.8026315789473685,
+          "f1_score": 0.3190376569037657,
+          "roc_auc": 0.7722721023778406,
+          "pr_auc": 0.32503813539542437,
+          "brier_score": 0.08591773414299934,
+          "log_loss": 0.3669366227411889,
+          "threshold": 0.06842105263157895,
+          "confusion_matrix": [
+            [
+              1874,
+              1227
+            ],
+            [
+              75,
+              305
+            ]
+          ]
+        }
+      },
+      "search_validation": {
+        "accuracy": 0.6331030818278427,
+        "precision": 0.21084704448507008,
+        "recall": 0.8009259259259259,
+        "f1_score": 0.33381572600096476,
+        "roc_auc": 0.7782963879996442,
+        "pr_auc": 0.35535024023203626,
+        "brier_score": 0.09019655159911155,
+        "log_loss": 0.30729306763188796,
+        "threshold": 0.09178850227609263,
+        "confusion_matrix": [
+          [
+            2037,
+            1295
+          ],
+          [
+            86,
+            346
+          ]
+        ]
+      },
+      "search_trials": [
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 10,
+            "max_features": "sqrt",
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.619287991498406,
+            "precision": 0.2043709391612522,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3256470588235294,
+            "roc_auc": 0.7737292833800187,
+            "pr_auc": 0.34883740109929606,
+            "brier_score": 0.13579584701939143,
+            "log_loss": 0.44188548491153445,
+            "threshold": 0.20678806006005993,
+            "confusion_matrix": [
+              [
+                1985,
+                1347
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 10,
+            "max_features": "sqrt",
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6129117959617428,
+            "precision": 0.2022080185938408,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.32326985601486297,
+            "roc_auc": 0.7511191976790716,
+            "pr_auc": 0.23805508956378957,
+            "brier_score": 0.1473070784834074,
+            "log_loss": 0.4520531631553141,
+            "threshold": 0.28978490163656867,
+            "confusion_matrix": [
+              [
+                1959,
+                1373
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 25,
+            "max_features": 0.8,
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5698724760892667,
+            "precision": 0.18845144356955382,
+            "recall": 0.8310185185185185,
+            "f1_score": 0.3072314933675653,
+            "roc_auc": 0.7453717598150371,
+            "pr_auc": 0.2579899293315051,
+            "brier_score": 0.15301886596885309,
+            "log_loss": 0.46149436721191117,
+            "threshold": 0.279639478914655,
+            "confusion_matrix": [
+              [
+                1786,
+                1546
+              ],
+              [
+                73,
+                359
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_features": 0.8,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.623538788522848,
+            "precision": 0.20875221762270846,
+            "recall": 0.8171296296296297,
+            "f1_score": 0.33254828073480924,
+            "roc_auc": 0.7726152961184474,
+            "pr_auc": 0.3207911615409875,
+            "brier_score": 0.13759275336017407,
+            "log_loss": 0.4213774970937914,
+            "threshold": 0.24337324500090843,
+            "confusion_matrix": [
+              [
+                1994,
+                1338
+              ],
+              [
+                79,
+                353
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 3,
+            "max_features": "sqrt",
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.5650903294367694,
+            "precision": 0.18272775144813058,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.2977262977262977,
+            "roc_auc": 0.7458865490640701,
+            "pr_auc": 0.2806481186439487,
+            "brier_score": 0.09369766676136922,
+            "log_loss": 0.3190636000120667,
+            "threshold": 0.06897117815651463,
+            "confusion_matrix": [
+              [
+                1780,
+                1552
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 25,
+            "max_features": 0.8,
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.6259298618490967,
+            "precision": 0.20743405275779375,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3295238095238095,
+            "roc_auc": 0.7543941187586145,
+            "pr_auc": 0.25064684615883065,
+            "brier_score": 0.15491992382685127,
+            "log_loss": 0.4657328823923117,
+            "threshold": 0.3083397449073266,
+            "confusion_matrix": [
+              [
+                2010,
+                1322
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 3,
+            "max_features": "sqrt",
+            "max_depth": 10,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6081296493092455,
+            "precision": 0.20182961692395654,
+            "recall": 0.8171296296296297,
+            "f1_score": 0.32370472260430994,
+            "roc_auc": 0.7840368786403451,
+            "pr_auc": 0.393811779866535,
+            "brier_score": 0.09005511646462884,
+            "log_loss": 0.3398716453378095,
+            "threshold": 0.07487930520482604,
+            "confusion_matrix": [
+              [
+                1936,
+                1396
+              ],
+              [
+                79,
+                353
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 10,
+            "max_features": "sqrt",
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6331030818278427,
+            "precision": 0.21084704448507008,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.33381572600096476,
+            "roc_auc": 0.7782963879996442,
+            "pr_auc": 0.35535024023203626,
+            "brier_score": 0.09019655159911155,
+            "log_loss": 0.30729306763188796,
+            "threshold": 0.09178850227609263,
+            "confusion_matrix": [
+              [
+                2037,
+                1295
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_features": 0.8,
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6243358129649309,
+            "precision": 0.2066905615292712,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3285849952516619,
+            "roc_auc": 0.7576912709528256,
+            "pr_auc": 0.2442562989613316,
+            "brier_score": 0.14872973549823038,
+            "log_loss": 0.4507609605094906,
+            "threshold": 0.29111008843965924,
+            "confusion_matrix": [
+              [
+                2004,
+                1328
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 25,
+            "max_features": "sqrt",
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6434643995749203,
+            "precision": 0.21668742216687423,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.34151128557409227,
+            "roc_auc": 0.7760889077853362,
+            "pr_auc": 0.28414422475672957,
+            "brier_score": 0.1406279680295936,
+            "log_loss": 0.4287806749253994,
+            "threshold": 0.29806138828830353,
+            "confusion_matrix": [
+              [
+                2074,
+                1258
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 3,
+            "max_features": 0.8,
+            "max_depth": 6,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.6083953241232731,
+            "precision": 0.19953863898500576,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.31948291782086796,
+            "roc_auc": 0.7664069099862167,
+            "pr_auc": 0.366656181656091,
+            "brier_score": 0.14281247001555172,
+            "log_loss": 0.44685911998731054,
+            "threshold": 0.24768248666053266,
+            "confusion_matrix": [
+              [
+                1944,
+                1388
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 3,
+            "max_features": 0.8,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.620616365568544,
+            "precision": 0.20532544378698225,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.32704995287464655,
+            "roc_auc": 0.7744448473833978,
+            "pr_auc": 0.32871416525829633,
+            "brier_score": 0.1118471932557607,
+            "log_loss": 0.4164646510493662,
+            "threshold": 0.1361900794358953,
+            "confusion_matrix": [
+              [
+                1989,
+                1343
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_features": 0.8,
+            "max_depth": 6,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.635759829968119,
+            "precision": 0.21213979153893317,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3354338342220068,
+            "roc_auc": 0.7759350267884932,
+            "pr_auc": 0.32111708688013807,
+            "brier_score": 0.14006024627684494,
+            "log_loss": 0.42688989780506903,
+            "threshold": 0.2753289382430903,
+            "confusion_matrix": [
+              [
+                2047,
+                1285
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 3,
+            "max_features": 0.8,
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.5815621679064825,
+            "precision": 0.1885558583106267,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.30524922805469784,
+            "roc_auc": 0.7586888922235561,
+            "pr_auc": 0.313101509493488,
+            "brier_score": 0.09170300375636514,
+            "log_loss": 0.3132686931795741,
+            "threshold": 0.06998899720897328,
+            "confusion_matrix": [
+              [
+                1843,
+                1489
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 10,
+            "max_features": 0.8,
+            "max_depth": 6,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.6160998937300743,
+            "precision": 0.2029325513196481,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.32381843706130087,
+            "roc_auc": 0.7716548424925526,
+            "pr_auc": 0.3704399013374427,
+            "brier_score": 0.14341712899425316,
+            "log_loss": 0.4457719186520364,
+            "threshold": 0.2651763636493213,
+            "confusion_matrix": [
+              [
+                1973,
+                1359
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 10,
+            "max_features": 0.8,
+            "max_depth": 6,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6160998937300743,
+            "precision": 0.2032806092560047,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.324450677886863,
+            "roc_auc": 0.7763275449068515,
+            "pr_auc": 0.3381563551973913,
+            "brier_score": 0.13460579304279932,
+            "log_loss": 0.4142148148452968,
+            "threshold": 0.23750755103794025,
+            "confusion_matrix": [
+              [
+                1972,
+                1360
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 3,
+            "max_features": "sqrt",
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5762486716259299,
+            "precision": 0.18719741796664874,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.3037974683544304,
+            "roc_auc": 0.7407060046240718,
+            "pr_auc": 0.23591855137427595,
+            "brier_score": 0.14804907270368134,
+            "log_loss": 0.4555590029143856,
+            "threshold": 0.26234521909980424,
+            "confusion_matrix": [
+              [
+                1821,
+                1511
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 10,
+            "max_features": "sqrt",
+            "max_depth": 6,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.6145058448459086,
+            "precision": 0.2022209234365868,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.32291180587960805,
+            "roc_auc": 0.7706026855186519,
+            "pr_auc": 0.36084611952679274,
+            "brier_score": 0.14356004168318898,
+            "log_loss": 0.43673560121056215,
+            "threshold": 0.26596909937308005,
+            "confusion_matrix": [
+              [
+                1967,
+                1365
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_features": 0.8,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6402763018065888,
+            "precision": 0.21437422552664187,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.33822091886608013,
+            "roc_auc": 0.7798376294962429,
+            "pr_auc": 0.314736866941164,
+            "brier_score": 0.09191209786898036,
+            "log_loss": 0.31651969456544554,
+            "threshold": 0.09075713457102143,
+            "confusion_matrix": [
+              [
+                2064,
+                1268
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 3,
+            "max_features": 0.8,
+            "max_depth": 3,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6075982996811902,
+            "precision": 0.19919401266551526,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.31904103273397877,
+            "roc_auc": 0.7655419806811613,
+            "pr_auc": 0.3065936824165278,
+            "brier_score": 0.09225184526937237,
+            "log_loss": 0.3124620902139438,
+            "threshold": 0.07594862130989406,
+            "confusion_matrix": [
+              [
+                1941,
+                1391
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 25,
+            "max_features": 0.8,
+            "max_depth": 10,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6269925611052072,
+            "precision": 0.20793269230769232,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3301526717557252,
+            "roc_auc": 0.7688255857898715,
+            "pr_auc": 0.3132472424626457,
+            "brier_score": 0.13923667121765648,
+            "log_loss": 0.4272387539511108,
+            "threshold": 0.26273239091577627,
+            "confusion_matrix": [
+              [
+                2014,
+                1318
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 3,
+            "max_features": 0.8,
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6232731137088204,
+            "precision": 0.2061978545887962,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.32796208530805687,
+            "roc_auc": 0.7780921396336312,
+            "pr_auc": 0.3767175595086834,
+            "brier_score": 0.09295678114614385,
+            "log_loss": 0.4218607152951449,
+            "threshold": 0.08972222222222223,
+            "confusion_matrix": [
+              [
+                2000,
+                1332
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 25,
+            "max_features": 0.8,
+            "max_depth": 10,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6288522848034006,
+            "precision": 0.2088111044055522,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.331258975586405,
+            "roc_auc": 0.7691635682050598,
+            "pr_auc": 0.31462744636172374,
+            "brier_score": 0.13889584453422796,
+            "log_loss": 0.4266885402235879,
+            "threshold": 0.2649978632786821,
+            "confusion_matrix": [
+              [
+                2021,
+                1311
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 3,
+            "max_features": "sqrt",
+            "max_depth": null,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6232731137088204,
+            "precision": 0.20689655172413793,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.32923368022705773,
+            "roc_auc": 0.7785263410919923,
+            "pr_auc": 0.3757735923497267,
+            "brier_score": 0.09165768058665341,
+            "log_loss": 0.3515745707490758,
+            "threshold": 0.08847222222222222,
+            "confusion_matrix": [
+              [
+                1998,
+                1334
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 3,
+            "max_features": 0.8,
+            "max_depth": 6,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.6123804463336876,
+            "precision": 0.20127981384525886,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3217108321710832,
+            "roc_auc": 0.7664579720777199,
+            "pr_auc": 0.3655841755287049,
+            "brier_score": 0.14219615389562812,
+            "log_loss": 0.45111498101664316,
+            "threshold": 0.25930008180825304,
+            "confusion_matrix": [
+              [
+                1959,
+                1373
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        }
+      ],
+      "selection_rank": 2.0,
+      "test": {
+        "accuracy": 0.7149425287356321,
+        "precision": 0.4501347708894879,
+        "recall": 0.7914691943127962,
+        "f1_score": 0.5738831615120275,
+        "roc_auc": 0.8310056167250393,
+        "pr_auc": 0.7228148334192745,
+        "brier_score": 0.13346072846419954,
+        "log_loss": 0.5263778659432945,
+        "threshold": 0.08167904247136856,
+        "confusion_matrix": [
+          [
+            455,
+            204
+          ],
+          [
+            44,
+            167
+          ]
+        ]
+      },
+      "explanations": {
+        "native_method": "impurity importance",
+        "native": {
+          "customer_tenure": 0.24258730680596574,
+          "recency": 0.31424673229337075,
+          "frequency": 0.12149891048922758,
+          "monetary": 0.15360562105023778,
+          "average_purchase_gap": 0.11453727640545547,
+          "campaigns_sent": 0.0483519317615403,
+          "previous_redemptions": 0.005172221194202298
+        },
+        "permutation_pr_auc": {
+          "customer_tenure": 0.049879492679684966,
+          "recency": 0.30251416796051384,
+          "frequency": 0.0616288888504057,
+          "monetary": 0.09810793237454873,
+          "average_bill": 0.0,
+          "average_purchase_gap": 0.05221192987209002,
+          "campaigns_sent": -0.010003280596963893,
+          "previous_redemptions": 0.0032341560988167206,
+          "campaigns_since_last_purchase": 0.0
+        },
+        "permutation_std": {
+          "customer_tenure": 0.007586316359302952,
+          "recency": 0.013387907016177938,
+          "frequency": 0.007991754303796205,
+          "monetary": 0.011318156651454647,
+          "average_bill": 0.0,
+          "average_purchase_gap": 0.004696575568783991,
+          "campaigns_sent": 0.0026275329116192607,
+          "previous_redemptions": 0.001058962149814091,
+          "campaigns_since_last_purchase": 0.0
+        }
+      },
+      "segment_audit": [
+        {
+          "segment": "Potential Loyalists",
+          "sample_count": 134,
+          "actual_churn_count": 14,
+          "predicted_churn_count": 30,
+          "actual_churn_rate": 0.1044776119,
+          "predicted_churn_rate": 0.223880597,
+          "true_positives": 7,
+          "true_negatives": 97,
+          "false_positives": 23,
+          "false_negatives": 7,
+          "accuracy": 0.776119403,
+          "precision": 0.2333333333,
+          "recall": 0.5,
+          "f1_score": 0.3181818182,
+          "false_positive_rate": 0.1916666667,
+          "false_negative_rate": 0.5,
+          "average_predicted_probability": 0.0550302109,
+          "brier_score": 0.089096149,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Regular Customers",
+          "sample_count": 285,
+          "actual_churn_count": 50,
+          "predicted_churn_count": 153,
+          "actual_churn_rate": 0.1754385965,
+          "predicted_churn_rate": 0.5368421053,
+          "true_positives": 38,
+          "true_negatives": 120,
+          "false_positives": 115,
+          "false_negatives": 12,
+          "accuracy": 0.5543859649,
+          "precision": 0.2483660131,
+          "recall": 0.76,
+          "f1_score": 0.3743842365,
+          "false_positive_rate": 0.4893617021,
+          "false_negative_rate": 0.24,
+          "average_predicted_probability": 0.1244313098,
+          "brier_score": 0.1302588803,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Loyal Customers",
+          "sample_count": 111,
+          "actual_churn_count": 12,
+          "predicted_churn_count": 15,
+          "actual_churn_rate": 0.1081081081,
+          "predicted_churn_rate": 0.1351351351,
+          "true_positives": 1,
+          "true_negatives": 85,
+          "false_positives": 14,
+          "false_negatives": 11,
+          "accuracy": 0.7747747748,
+          "precision": 0.0666666667,
+          "recall": 0.0833333333,
+          "f1_score": 0.0740740741,
+          "false_positive_rate": 0.1414141414,
+          "false_negative_rate": 0.9166666667,
+          "average_predicted_probability": 0.0380537795,
+          "brier_score": 0.1049293186,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Champions",
+          "sample_count": 170,
+          "actual_churn_count": 14,
+          "predicted_churn_count": 11,
+          "actual_churn_rate": 0.0823529412,
+          "predicted_churn_rate": 0.0647058824,
+          "true_positives": 1,
+          "true_negatives": 146,
+          "false_positives": 10,
+          "false_negatives": 13,
+          "accuracy": 0.8647058824,
+          "precision": 0.0909090909,
+          "recall": 0.0714285714,
+          "f1_score": 0.08,
+          "false_positive_rate": 0.0641025641,
+          "false_negative_rate": 0.9285714286,
+          "average_predicted_probability": 0.0209200548,
+          "brier_score": 0.0791573722,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Inactive",
+          "sample_count": 51,
+          "actual_churn_count": 38,
+          "predicted_churn_count": 51,
+          "actual_churn_rate": 0.7450980392,
+          "predicted_churn_rate": 1.0,
+          "true_positives": 38,
+          "true_negatives": 0,
+          "false_positives": 13,
+          "false_negatives": 0,
+          "accuracy": 0.7450980392,
+          "precision": 0.7450980392,
+          "recall": 1.0,
+          "f1_score": 0.8539325843,
+          "false_positive_rate": 1.0,
+          "false_negative_rate": 0.0,
+          "average_predicted_probability": 0.356947259,
+          "brier_score": 0.3390187368,
+          "reliability_warning": true
+        },
+        {
+          "segment": "At Risk",
+          "sample_count": 70,
+          "actual_churn_count": 34,
+          "predicted_churn_count": 62,
+          "actual_churn_rate": 0.4857142857,
+          "predicted_churn_rate": 0.8857142857,
+          "true_positives": 33,
+          "true_negatives": 7,
+          "false_positives": 29,
+          "false_negatives": 1,
+          "accuracy": 0.5714285714,
+          "precision": 0.5322580645,
+          "recall": 0.9705882353,
+          "f1_score": 0.6875,
+          "false_positive_rate": 0.8055555556,
+          "false_negative_rate": 0.0294117647,
+          "average_predicted_probability": 0.1887559473,
+          "brier_score": 0.3125298522,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Lost",
+          "sample_count": 49,
+          "actual_churn_count": 49,
+          "predicted_churn_count": 49,
+          "actual_churn_rate": 1.0,
+          "predicted_churn_rate": 1.0,
+          "true_positives": 49,
+          "true_negatives": 0,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "average_predicted_probability": 0.798199205,
+          "brier_score": 0.0566778787,
+          "reliability_warning": true
+        }
+      ]
+    },
+    "Gradient Boosting": {
+      "settings": {
+        "n_estimators": 40,
+        "min_samples_leaf": 10,
+        "max_depth": 3,
+        "learning_rate": 0.07,
+        "features": [
+          "customer_tenure",
+          "recency",
+          "frequency",
+          "monetary",
+          "average_bill",
+          "average_purchase_gap",
+          "campaigns_sent",
+          "previous_redemptions",
+          "campaigns_since_last_purchase"
+        ],
+        "balance": "unweighted"
+      },
+      "trials": 25,
+      "validation": {
+        "accuracy": 0.6317150244182707,
+        "precision": 0.20171957671957672,
+        "recall": 0.8026315789473685,
+        "f1_score": 0.3224101479915433,
+        "roc_auc": 0.784554218503369,
+        "pr_auc": 0.3973751080538852,
+        "brier_score": 0.08328356907714765,
+        "log_loss": 0.28862024138283254,
+        "threshold": 0.08110387454538369,
+        "confusion_matrix": [
+          [
+            1894,
+            1207
+          ],
+          [
+            75,
+            305
+          ]
+        ]
+      },
+      "calibration": "none",
+      "calibration_comparison": {
+        "none": {
+          "accuracy": 0.6317150244182707,
+          "precision": 0.20171957671957672,
+          "recall": 0.8026315789473685,
+          "f1_score": 0.3224101479915433,
+          "roc_auc": 0.784554218503369,
+          "pr_auc": 0.3973751080538852,
+          "brier_score": 0.08328356907714765,
+          "log_loss": 0.28862024138283254,
+          "threshold": 0.08110387454538369,
+          "confusion_matrix": [
+            [
+              1894,
+              1207
+            ],
+            [
+              75,
+              305
+            ]
+          ]
+        },
+        "sigmoid": {
+          "accuracy": 0.5570238437230681,
+          "precision": 0.17175141242937852,
+          "recall": 0.8,
+          "f1_score": 0.2827906976744186,
+          "roc_auc": 0.7657300700962338,
+          "pr_auc": 0.39237102555632225,
+          "brier_score": 0.0831316720037716,
+          "log_loss": 0.294374547527341,
+          "threshold": 0.07848265624680956,
+          "confusion_matrix": [
+            [
+              1635,
+              1466
+            ],
+            [
+              76,
+              304
+            ]
+          ]
+        },
+        "isotonic": {
+          "accuracy": 0.6047112898592358,
+          "precision": 0.1941031941031941,
+          "recall": 0.8315789473684211,
+          "f1_score": 0.3147410358565737,
+          "roc_auc": 0.7720221829969958,
+          "pr_auc": 0.3953134801809353,
+          "brier_score": 0.08188514954090155,
+          "log_loss": 0.31127868298888267,
+          "threshold": 0.11021069692058347,
+          "confusion_matrix": [
+            [
+              1789,
+              1312
+            ],
+            [
+              64,
+              316
+            ]
+          ]
+        }
+      },
+      "search_validation": {
+        "accuracy": 0.6267268862911796,
+        "precision": 0.2078078078078078,
+        "recall": 0.8009259259259259,
+        "f1_score": 0.3299952312827849,
+        "roc_auc": 0.7810530462184874,
+        "pr_auc": 0.38542755887294133,
+        "brier_score": 0.08891201243315175,
+        "log_loss": 0.3029672937765224,
+        "threshold": 0.08451235207896624,
+        "confusion_matrix": [
+          [
+            2013,
+            1319
+          ],
+          [
+            86,
+            346
+          ]
+        ]
+      },
+      "search_trials": [
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 10,
+            "max_depth": 2,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5781083953241233,
+            "precision": 0.18756756756756757,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.3041191936897458,
+            "roc_auc": 0.7492274687652838,
+            "pr_auc": 0.350064722195743,
+            "brier_score": 0.1499749046397304,
+            "log_loss": 0.45471316952672847,
+            "threshold": 0.24573632392085973,
+            "confusion_matrix": [
+              [
+                1829,
+                1503
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 25,
+            "max_depth": 2,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5929861849096706,
+            "precision": 0.19376391982182628,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.3123877917414722,
+            "roc_auc": 0.7593603413587657,
+            "pr_auc": 0.3603271570146434,
+            "brier_score": 0.15027926904486896,
+            "log_loss": 0.45180317737907894,
+            "threshold": 0.22968503096216167,
+            "confusion_matrix": [
+              [
+                1884,
+                1448
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 25,
+            "max_depth": 3,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5823591923485654,
+            "precision": 0.1888646288209607,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.30565371024734983,
+            "roc_auc": 0.7489485377484327,
+            "pr_auc": 0.36509240825169365,
+            "brier_score": 0.14339271225409883,
+            "log_loss": 0.43897447235380277,
+            "threshold": 0.13265975122353124,
+            "confusion_matrix": [
+              [
+                1846,
+                1486
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 25,
+            "max_depth": 3,
+            "learning_rate": 0.03,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.6030818278427205,
+            "precision": 0.19760820045558086,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.3171846435100548,
+            "roc_auc": 0.7524096444133209,
+            "pr_auc": 0.34589895145348903,
+            "brier_score": 0.1498203905746625,
+            "log_loss": 0.46015927600505613,
+            "threshold": 0.2848754979289485,
+            "confusion_matrix": [
+              [
+                1923,
+                1409
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 25,
+            "max_depth": 1,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5820935175345378,
+            "precision": 0.18977705274605763,
+            "recall": 0.8078703703703703,
+            "f1_score": 0.30735358872743285,
+            "roc_auc": 0.7411989101196034,
+            "pr_auc": 0.2683040474984707,
+            "brier_score": 0.15503324489061662,
+            "log_loss": 0.4678692107997945,
+            "threshold": 0.26600003340981826,
+            "confusion_matrix": [
+              [
+                1842,
+                1490
+              ],
+              [
+                83,
+                349
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_depth": 3,
+            "learning_rate": 0.07,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5969713071200851,
+            "precision": 0.19505340078695896,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.3138851198552691,
+            "roc_auc": 0.757089988773287,
+            "pr_auc": 0.3554867841037756,
+            "brier_score": 0.14871143551213467,
+            "log_loss": 0.4548876767644104,
+            "threshold": 0.267401348842302,
+            "confusion_matrix": [
+              [
+                1900,
+                1432
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 10,
+            "max_depth": 3,
+            "learning_rate": 0.07,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5980340063761955,
+            "precision": 0.19514946418499718,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3138321995464853,
+            "roc_auc": 0.759563200280112,
+            "pr_auc": 0.3538101611523597,
+            "brier_score": 0.14633396474093194,
+            "log_loss": 0.44213645673232266,
+            "threshold": 0.23858303005968737,
+            "confusion_matrix": [
+              [
+                1905,
+                1427
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_depth": 2,
+            "learning_rate": 0.03,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5576514346439958,
+            "precision": 0.17974025974025973,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.29359355112431057,
+            "roc_auc": 0.7310969526699569,
+            "pr_auc": 0.23934392625990902,
+            "brier_score": 0.16639701265625012,
+            "log_loss": 0.5122530939287085,
+            "threshold": 0.3254645495482305,
+            "confusion_matrix": [
+              [
+                1753,
+                1579
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 10,
+            "max_depth": 3,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.5871413390010627,
+            "precision": 0.191079295154185,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.3087188612099644,
+            "roc_auc": 0.7618707205104265,
+            "pr_auc": 0.3837918570453146,
+            "brier_score": 0.09460012825544505,
+            "log_loss": 0.32930214799488455,
+            "threshold": 0.04766685287456421,
+            "confusion_matrix": [
+              [
+                1863,
+                1469
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 10,
+            "max_depth": 3,
+            "learning_rate": 0.03,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6033475026567482,
+            "precision": 0.19737592698231604,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.31670480549199087,
+            "roc_auc": 0.7581376300520208,
+            "pr_auc": 0.343715109630175,
+            "brier_score": 0.14991041996680207,
+            "log_loss": 0.4600639941551867,
+            "threshold": 0.28879244609670823,
+            "confusion_matrix": [
+              [
+                1925,
+                1407
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_depth": 2,
+            "learning_rate": 0.03,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.5526036131774708,
+            "precision": 0.1779835390946502,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.29124579124579125,
+            "roc_auc": 0.7391758786848074,
+            "pr_auc": 0.24851841537424385,
+            "brier_score": 0.09549810537086141,
+            "log_loss": 0.3268737782498978,
+            "threshold": 0.09399728699577167,
+            "confusion_matrix": [
+              [
+                1734,
+                1598
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 10,
+            "max_depth": 3,
+            "learning_rate": 0.03,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6200850159404888,
+            "precision": 0.20473372781065088,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.32610744580584355,
+            "roc_auc": 0.760410761526833,
+            "pr_auc": 0.33106033306252314,
+            "brier_score": 0.14852982078442933,
+            "log_loss": 0.4501829942160669,
+            "threshold": 0.2842421421437315,
+            "confusion_matrix": [
+              [
+                1988,
+                1344
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 10,
+            "max_depth": 3,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.6200850159404888,
+            "precision": 0.20508274231678486,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.3267419962335217,
+            "roc_auc": 0.7533002784447113,
+            "pr_auc": 0.3602477612620974,
+            "brier_score": 0.14638937756532347,
+            "log_loss": 0.44278401637931425,
+            "threshold": 0.22766232430822278,
+            "confusion_matrix": [
+              [
+                1987,
+                1345
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 10,
+            "max_depth": 1,
+            "learning_rate": 0.03,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.594048884165781,
+            "precision": 0.19385474860335195,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.31233123312331235,
+            "roc_auc": 0.7261588663243075,
+            "pr_auc": 0.21880892571656213,
+            "brier_score": 0.161649850582277,
+            "log_loss": 0.49654181094492894,
+            "threshold": 0.3104064190635914,
+            "confusion_matrix": [
+              [
+                1889,
+                1443
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 10,
+            "max_depth": 3,
+            "learning_rate": 0.03,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.6012221041445271,
+            "precision": 0.1964792731402612,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.31554947560419516,
+            "roc_auc": 0.7554230025343471,
+            "pr_auc": 0.34901674540922567,
+            "brier_score": 0.14917056399003517,
+            "log_loss": 0.4578740391948979,
+            "threshold": 0.28238114805788594,
+            "confusion_matrix": [
+              [
+                1917,
+                1415
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_depth": 3,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5812964930924548,
+            "precision": 0.18879216539717084,
+            "recall": 0.8032407407407407,
+            "f1_score": 0.30572687224669604,
+            "roc_auc": 0.7535805989062291,
+            "pr_auc": 0.3677410655080712,
+            "brier_score": 0.14708400832812935,
+            "log_loss": 0.4454203462922959,
+            "threshold": 0.20449447123924336,
+            "confusion_matrix": [
+              [
+                1841,
+                1491
+              ],
+              [
+                85,
+                347
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 10,
+            "max_depth": 3,
+            "learning_rate": 0.07,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6094580233793836,
+            "precision": 0.2,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.32007400555041626,
+            "roc_auc": 0.7743465441732249,
+            "pr_auc": 0.39204161939668514,
+            "brier_score": 0.0887642524615786,
+            "log_loss": 0.3043111721611611,
+            "threshold": 0.074379974745955,
+            "confusion_matrix": [
+              [
+                1948,
+                1384
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 10,
+            "max_depth": 3,
+            "learning_rate": 0.07,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6267268862911796,
+            "precision": 0.2078078078078078,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3299952312827849,
+            "roc_auc": 0.7810530462184874,
+            "pr_auc": 0.38542755887294133,
+            "brier_score": 0.08891201243315175,
+            "log_loss": 0.3029672937765224,
+            "threshold": 0.08451235207896624,
+            "confusion_matrix": [
+              [
+                2013,
+                1319
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_depth": 2,
+            "learning_rate": 0.03,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.5969713071200851,
+            "precision": 0.1957375210319686,
+            "recall": 0.8078703703703703,
+            "f1_score": 0.31512415349887135,
+            "roc_auc": 0.7354855136499044,
+            "pr_auc": 0.23408150446750037,
+            "brier_score": 0.16576019414917115,
+            "log_loss": 0.5090418349996751,
+            "threshold": 0.34285373935827695,
+            "confusion_matrix": [
+              [
+                1898,
+                1434
+              ],
+              [
+                83,
+                349
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 10,
+            "max_depth": 1,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.5419766206163655,
+            "precision": 0.1750503018108652,
+            "recall": 0.8055555555555556,
+            "f1_score": 0.28760330578512394,
+            "roc_auc": 0.7312032451869637,
+            "pr_auc": 0.2523184653622815,
+            "brier_score": 0.09666256214657615,
+            "log_loss": 0.32768759813668125,
+            "threshold": 0.07085740669881617,
+            "confusion_matrix": [
+              [
+                1692,
+                1640
+              ],
+              [
+                84,
+                348
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_depth": 3,
+            "learning_rate": 0.07,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.6060042507970245,
+            "precision": 0.19954259576901087,
+            "recall": 0.8078703703703703,
+            "f1_score": 0.32003668042182487,
+            "roc_auc": 0.7556640711840291,
+            "pr_auc": 0.33838555126528064,
+            "brier_score": 0.15052270213658356,
+            "log_loss": 0.4594060563801467,
+            "threshold": 0.28439929346562076,
+            "confusion_matrix": [
+              [
+                1932,
+                1400
+              ],
+              [
+                83,
+                349
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 25,
+            "max_depth": 3,
+            "learning_rate": 0.07,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "weighted"
+          },
+          "metrics": {
+            "accuracy": 0.5905951115834219,
+            "precision": 0.19211549139367018,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.309896999552172,
+            "roc_auc": 0.7621923769507802,
+            "pr_auc": 0.3624256759524276,
+            "brier_score": 0.1471784600031107,
+            "log_loss": 0.4446366159814242,
+            "threshold": 0.206653438657673,
+            "confusion_matrix": [
+              [
+                1877,
+                1455
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 120,
+            "min_samples_leaf": 25,
+            "max_depth": 2,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6219447396386822,
+            "precision": 0.20558526440879382,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3271867612293144,
+            "roc_auc": 0.7768576180472189,
+            "pr_auc": 0.3893592021196188,
+            "brier_score": 0.09053493842251284,
+            "log_loss": 0.3104694633361426,
+            "threshold": 0.06806476146535143,
+            "confusion_matrix": [
+              [
+                1995,
+                1337
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 80,
+            "min_samples_leaf": 10,
+            "max_depth": 3,
+            "learning_rate": 0.15,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_purchase_gap"
+            ],
+            "balance": "resampled"
+          },
+          "metrics": {
+            "accuracy": 0.611317747077577,
+            "precision": 0.2008125362739408,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3211136890951276,
+            "roc_auc": 0.7511726912987418,
+            "pr_auc": 0.3373978405867577,
+            "brier_score": 0.1438481516235335,
+            "log_loss": 0.43761413470414595,
+            "threshold": 0.1720026649816291,
+            "confusion_matrix": [
+              [
+                1955,
+                1377
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        },
+        {
+          "settings": {
+            "n_estimators": 40,
+            "min_samples_leaf": 25,
+            "max_depth": 3,
+            "learning_rate": 0.07,
+            "features": [
+              "customer_tenure",
+              "recency",
+              "frequency",
+              "monetary",
+              "average_bill",
+              "average_purchase_gap",
+              "campaigns_sent",
+              "previous_redemptions",
+              "campaigns_since_last_purchase"
+            ],
+            "balance": "unweighted"
+          },
+          "metrics": {
+            "accuracy": 0.6219447396386822,
+            "precision": 0.20558526440879382,
+            "recall": 0.8009259259259259,
+            "f1_score": 0.3271867612293144,
+            "roc_auc": 0.7830878879329508,
+            "pr_auc": 0.37581182554001386,
+            "brier_score": 0.08897548816894527,
+            "log_loss": 0.3025185174137932,
+            "threshold": 0.08293255763286812,
+            "confusion_matrix": [
+              [
+                1995,
+                1337
+              ],
+              [
+                86,
+                346
+              ]
+            ]
+          }
+        }
+      ],
+      "selection_rank": 1.0,
+      "test": {
+        "accuracy": 0.7597701149425288,
+        "precision": 0.5030120481927711,
+        "recall": 0.7914691943127962,
+        "f1_score": 0.6151012891344383,
+        "roc_auc": 0.8340117512531553,
+        "pr_auc": 0.7233553043106773,
+        "brier_score": 0.13440677838281992,
+        "log_loss": 0.43863021573980526,
+        "threshold": 0.08110387454538369,
+        "confusion_matrix": [
+          [
+            494,
+            165
+          ],
+          [
+            44,
+            167
+          ]
+        ]
+      },
+      "explanations": {
+        "native_method": "impurity importance",
+        "native": {
+          "customer_tenure": 0.15618870939676552,
+          "recency": 0.22032997905077648,
+          "frequency": 0.1672218193360606,
+          "monetary": 0.04572421663562986,
+          "average_bill": 0.3572776113644585,
+          "average_purchase_gap": 0.029408904600093388,
+          "campaigns_sent": 0.0,
+          "previous_redemptions": 0.0,
+          "campaigns_since_last_purchase": 0.02384875961621562
+        },
+        "permutation_pr_auc": {
+          "customer_tenure": 0.01007335174233417,
+          "recency": 0.27030363879825875,
+          "frequency": 0.047300626130435175,
+          "monetary": 0.014451517097115629,
+          "average_bill": 0.16311456749030534,
+          "average_purchase_gap": 0.011242982400302127,
+          "campaigns_sent": 0.0,
+          "previous_redemptions": 0.0,
+          "campaigns_since_last_purchase": 0.006486509699884268
+        },
+        "permutation_std": {
+          "customer_tenure": 0.009348958578996206,
+          "recency": 0.009239127695418563,
+          "frequency": 0.00631844997169952,
+          "monetary": 0.005822359679910853,
+          "average_bill": 0.00492713978251363,
+          "average_purchase_gap": 0.0029857301762196945,
+          "campaigns_sent": 0.0,
+          "previous_redemptions": 0.0,
+          "campaigns_since_last_purchase": 0.0026075837909409175
+        }
+      },
+      "segment_audit": [
+        {
+          "segment": "Potential Loyalists",
+          "sample_count": 134,
+          "actual_churn_count": 14,
+          "predicted_churn_count": 26,
+          "actual_churn_rate": 0.1044776119,
+          "predicted_churn_rate": 0.1940298507,
+          "true_positives": 6,
+          "true_negatives": 100,
+          "false_positives": 20,
+          "false_negatives": 8,
+          "accuracy": 0.7910447761,
+          "precision": 0.2307692308,
+          "recall": 0.4285714286,
+          "f1_score": 0.3,
+          "false_positive_rate": 0.1666666667,
+          "false_negative_rate": 0.5714285714,
+          "average_predicted_probability": 0.0583408393,
+          "brier_score": 0.0912450853,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Regular Customers",
+          "sample_count": 285,
+          "actual_churn_count": 50,
+          "predicted_churn_count": 124,
+          "actual_churn_rate": 0.1754385965,
+          "predicted_churn_rate": 0.4350877193,
+          "true_positives": 37,
+          "true_negatives": 148,
+          "false_positives": 87,
+          "false_negatives": 13,
+          "accuracy": 0.649122807,
+          "precision": 0.2983870968,
+          "recall": 0.74,
+          "f1_score": 0.4252873563,
+          "false_positive_rate": 0.370212766,
+          "false_negative_rate": 0.26,
+          "average_predicted_probability": 0.1159760336,
+          "brier_score": 0.1307585334,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Loyal Customers",
+          "sample_count": 111,
+          "actual_churn_count": 12,
+          "predicted_churn_count": 17,
+          "actual_churn_rate": 0.1081081081,
+          "predicted_churn_rate": 0.1531531532,
+          "true_positives": 3,
+          "true_negatives": 85,
+          "false_positives": 14,
+          "false_negatives": 9,
+          "accuracy": 0.7927927928,
+          "precision": 0.1764705882,
+          "recall": 0.25,
+          "f1_score": 0.2068965517,
+          "false_positive_rate": 0.1414141414,
+          "false_negative_rate": 0.75,
+          "average_predicted_probability": 0.0488138934,
+          "brier_score": 0.0998913887,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Champions",
+          "sample_count": 170,
+          "actual_churn_count": 14,
+          "predicted_churn_count": 3,
+          "actual_churn_rate": 0.0823529412,
+          "predicted_churn_rate": 0.0176470588,
+          "true_positives": 0,
+          "true_negatives": 153,
+          "false_positives": 3,
+          "false_negatives": 14,
+          "accuracy": 0.9,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1_score": 0.0,
+          "false_positive_rate": 0.0192307692,
+          "false_negative_rate": 1.0,
+          "average_predicted_probability": 0.0312150537,
+          "brier_score": 0.0790539047,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Inactive",
+          "sample_count": 51,
+          "actual_churn_count": 38,
+          "predicted_churn_count": 50,
+          "actual_churn_rate": 0.7450980392,
+          "predicted_churn_rate": 0.9803921569,
+          "true_positives": 38,
+          "true_negatives": 1,
+          "false_positives": 12,
+          "false_negatives": 0,
+          "accuracy": 0.7647058824,
+          "precision": 0.76,
+          "recall": 1.0,
+          "f1_score": 0.8636363636,
+          "false_positive_rate": 0.9230769231,
+          "false_negative_rate": 0.0,
+          "average_predicted_probability": 0.2908760981,
+          "brier_score": 0.387564775,
+          "reliability_warning": true
+        },
+        {
+          "segment": "At Risk",
+          "sample_count": 70,
+          "actual_churn_count": 34,
+          "predicted_churn_count": 63,
+          "actual_churn_rate": 0.4857142857,
+          "predicted_churn_rate": 0.9,
+          "true_positives": 34,
+          "true_negatives": 7,
+          "false_positives": 29,
+          "false_negatives": 0,
+          "accuracy": 0.5857142857,
+          "precision": 0.5396825397,
+          "recall": 1.0,
+          "f1_score": 0.7010309278,
+          "false_positive_rate": 0.8055555556,
+          "false_negative_rate": 0.0,
+          "average_predicted_probability": 0.2058386382,
+          "brier_score": 0.2982193546,
+          "reliability_warning": true
+        },
+        {
+          "segment": "Lost",
+          "sample_count": 49,
+          "actual_churn_count": 49,
+          "predicted_churn_count": 49,
+          "actual_churn_rate": 1.0,
+          "predicted_churn_rate": 1.0,
+          "true_positives": 49,
+          "true_negatives": 0,
+          "false_positives": 0,
+          "false_negatives": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_score": 1.0,
+          "false_positive_rate": 0.0,
+          "false_negative_rate": 0.0,
+          "average_predicted_probability": 0.8435739465,
+          "brier_score": 0.0463797437,
+          "reliability_warning": true
+        }
+      ]
+    }
+  },
+  "evaluation_limitations": [
+    "Latest mature cohort excluded from this run's tuning, calibration and model selection.",
+    "The same holdout was reported in older project versions; independent future data is still needed.",
+    "Repeated customers across dates are permitted for temporal deployment evaluation.",
+    "PR-AUC is average precision; test segment results are descriptive."
+  ]
 }

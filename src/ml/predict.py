@@ -7,9 +7,9 @@ from src.ml.prepare_dataset import prepare_features
 from src.ml.risk import assign_risk_levels
 
 
-from config import MODEL_DIR
+from src.ml.model_bundle import resolve_model_path
 
-MODEL_PATH = MODEL_DIR / "random_forest.joblib"
+MODEL_PATH = resolve_model_path()
 
 
 def save_model(model, model_path):
@@ -50,9 +50,9 @@ def predict_churn(model, X):
         predictions, probabilities
     """
 
-    predictions = model.predict(X)
-
     probabilities = model.predict_proba(X)[:, 1]
+    predictions = ((probabilities >= model.threshold).astype(int)
+                   if hasattr(model, "threshold") else model.predict(X))
 
     return predictions, probabilities
 

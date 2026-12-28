@@ -161,7 +161,7 @@ def test_transactions_as_of_and_empty_segment():
                        "bill_amount": [100, 200, 9000]})
     plans = [BudgetScenario("Risk", "risk", 20), BudgetScenario("Priority", "retention_priority", 20)]
     originals = (obs.copy(deep=True), tx.copy(deep=True))
-    result = simulate_retention_budget_with_transactions(obs, tx, plans, 10)
+    result = simulate_retention_budget_with_transactions(obs, tx, plans, 10, estimator="adaptive")
     for name in ("Risk", "Priority"):
         assert result["scenarios"][name]["summary"]["known_revenue_exposure_90d"] == 150
         assert result["scenarios"][name]["summary"]["exposure_estimates_missing"] == 1

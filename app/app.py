@@ -54,6 +54,7 @@ from economic_intelligence_page import build_economic_intelligence_data, render_
 from src.analytics.customer import build_customer_analytics
 from src.data.custom_pipeline import build_custom_customer_analytics
 from src.ml.feature_importance import load_random_forest_feature_importance
+from src.ml.model_bundle import MODEL_FILES, resolve_model_path, model_metadata
 
 
 # =========================================================
@@ -461,7 +462,7 @@ CUSTOMERS_PATH = PROJECT_ROOT / "data" / "training" / "customers.csv"
 TRANSACTIONS_PATH = PROJECT_ROOT / "data" / "training" / "transactions.csv"
 CAMPAIGNS_PATH = PROJECT_ROOT / "data" / "training" / "campaigns.csv"
 FEATURES_PATH = PROJECT_ROOT / "data" / "training" / "customer_features_asof.csv"
-MODEL_PATH = PROJECT_ROOT / "models" / "random_forest.joblib"
+MODEL_PATH = resolve_model_path()
 
 
 # =========================================================
@@ -486,7 +487,7 @@ def load_demo_data():
 # =========================================================
 
 @st.cache_data
-def load_customer_analytics():
+def load_customer_analytics(model_path=MODEL_PATH):
     """
     Build the integrated customer analytics dataset.
 
@@ -503,7 +504,7 @@ def load_customer_analytics():
 
     analytics = build_customer_analytics(
         features,
-        model_path=MODEL_PATH,
+        model_path=model_path,
     )
 
     return analytics
@@ -546,6 +547,7 @@ def load_custom_customer_analytics(
     customers,
     transactions,
     campaigns,
+    model_path=MODEL_PATH,
 ):
     """Build prediction and retention analytics for custom data."""
 
@@ -557,7 +559,7 @@ def load_custom_customer_analytics(
 
     return build_custom_customer_analytics(
         custom_data,
-        model_path=MODEL_PATH,
+        model_path=model_path,
     )
 
 
@@ -569,14 +571,15 @@ def load_active_customer_analytics(
 ):
     """Return analytics for the currently active dataset."""
 
+    model_path = resolve_model_path(st.session_state.get("selected_churn_model"))
     if data_mode == "Custom Data":
         return load_custom_customer_analytics(
             customers,
             transactions,
-            campaigns,
+            campaigns, model_path=model_path,
         )
 
-    return load_customer_analytics()
+    return load_customer_analytics(model_path)
 
 
 # =========================================================
@@ -584,13 +587,13 @@ def load_active_customer_analytics(
 # =========================================================
 
 @st.cache_data
-def load_feature_importance():
+def load_feature_importance(model_path=MODEL_PATH):
     """
-    Load feature importance from the selected Random Forest model.
+    Load feature importance from the validated default churn model.
     """
 
     return load_random_forest_feature_importance(
-        model_path=MODEL_PATH,
+        model_path=model_path,
     )
 
 
@@ -755,7 +758,7 @@ def render_executive_overview(
     # =====================================================
 
     st.subheader("Customer Health")
-    st.caption("Churn prediction and probability-based risk indicators from the selected Random Forest model.")
+    st.caption("Churn prediction and probability-based risk indicators from the validated default churn model.")
 
     col1, col2, col3, col4 = st.columns(4, gap="medium")
 
@@ -1061,10 +1064,10 @@ def render_retention_model_insights(customer_analytics, customers, data_mode):
 
     st.subheader("Churn Drivers")
     st.caption(
-        "Random Forest feature importance — model signal strength, not causal impact."
+        "Native feature importance — normalized model signal, not causal impact."
     )
 
-    feature_importance = load_feature_importance().copy()
+    feature_importance = load_feature_importance(resolve_model_path(st.session_state.get("selected_churn_model"))).copy()
 
     top_features = (
         feature_importance
@@ -1279,6 +1282,9 @@ def render_sidebar():
         "current_page",
         "Home Page",
     )
+    options = list(MODEL_FILES)
+    default = model_metadata().get("selected_model", "Random Forest")
+    st.sidebar.selectbox("Churn model", options, index=options.index(default) if default in options else 2, key="selected_churn_model")
 
     # ---------------------------------------------------------
     # BRAND

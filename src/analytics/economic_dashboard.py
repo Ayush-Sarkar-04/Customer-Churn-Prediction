@@ -1,13 +1,15 @@
 """Economic estimates aligned to each customer's observation date."""
+import numpy as np
 import pandas as pd
 
 from src.analytics.future_value import estimate_future_customer_value
+from src.analytics.revenue_evaluation import selected_revenue_estimator
 from src.analytics.economic_value import calculate_economic_value_at_risk
 from src.analytics.economic_priority import calculate_economic_priority
 from src.data.dates import parse_project_dates
 
 
-def build_economic_data(observations, transactions, campaigns):
+def build_economic_data(observations, transactions, campaigns, *, estimator=None):
     required = {"customer_id", "observation_date", "churn_probability"}
     missing = required - set(observations.columns)
     if missing:
@@ -20,7 +22,7 @@ def build_economic_data(observations, transactions, campaigns):
     prob = pd.to_numeric(obs["churn_probability"], errors="raise")
     if prob.isna().any() or not prob.between(0, 1).all():
         raise ValueError("Churn probability must be between 0 and 1")
-    obs = estimate_future_customer_value(obs, transactions)
+    obs = estimate_future_customer_value(obs, transactions, estimator=estimator or selected_revenue_estimator())
     # Missing spend history stays missing and is excluded from exposure totals.
     obs = calculate_economic_priority(calculate_economic_value_at_risk(obs))
 
@@ -33,7 +35,7 @@ def build_economic_data(observations, transactions, campaigns):
     if tx["transaction_date"].isna().any() or cp["campaign_date"].isna().any():
         raise ValueError("Invalid transaction or campaign dates")
     cp["campaign_cost"] = pd.to_numeric(cp["campaign_cost"], errors="raise")
-    if cp["campaign_cost"].isna().any() or (cp["campaign_cost"] < 0).any():
+    if not np.isfinite(cp["campaign_cost"]).all() or (cp["campaign_cost"] < 0).any():
         raise ValueError("Campaign cost must be nonnegative")
     tx["bill_amount"] = pd.to_numeric(tx["bill_amount"], errors="raise")
     histories = []

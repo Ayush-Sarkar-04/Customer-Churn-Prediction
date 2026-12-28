@@ -71,6 +71,7 @@ def estimate_future_customer_value(
     windows: tuple[int, ...] = WINDOW_DAYS,
     fallback_window_days: int = 365,
     minimum_transactions: int = 2,
+    estimator: str = "adaptive",
 ) -> pd.DataFrame:
     """Estimate value over the next 90 days using trailing transaction history.
 
@@ -134,64 +135,61 @@ def estimate_future_customer_value(
     ])
     result = result.drop(columns=[c for c in output_columns if c in result.columns])
 
-    tx_by_customer = {
-        customer_id: group.sort_values("transaction_date")
-        for customer_id, group in tx.groupby("customer_id", sort=False)
-    }
+    if estimator not in {"adaptive", "90d", "180d", "365d", "weighted"}:
+        raise ValueError("Unknown revenue estimator.")
+    if estimator != "adaptive" and not set(WINDOW_DAYS).issubset(windows):
+        raise ValueError("Alternative estimators require 90, 180 and 365-day windows.")
 
-    metrics: list[dict[str, object]] = []
-    for row in obs.itertuples(index=False):
-        customer_id = getattr(row, "customer_id")
-        observation_date = getattr(row, "observation_date")
-        customer_tx = tx_by_customer.get(customer_id)
-        if customer_tx is None:
-            customer_tx = tx.iloc[0:0]
-
-        # Same calendar-date transactions are considered observed by end of day.
-        eligible = customer_tx.loc[
-            customer_tx["transaction_date"] < observation_date + pd.Timedelta(days=1)
-        ]
-        record: dict[str, object] = {}
+    # Group by observation date instead of repeatedly scanning each customer's history.
+    # The normal project has at most ten quarterly cohorts.
+    metrics = pd.DataFrame(index=range(len(obs)), columns=output_columns, dtype=object)
+    position = obs.reset_index(drop=True)
+    for date, group in position.groupby("observation_date", sort=False):
+        eligible = tx.loc[tx["transaction_date"] < date + pd.Timedelta(days=1)]
         for days in windows:
-            start_date = observation_date - pd.Timedelta(days=days - 1)
-            window_tx = eligible.loc[eligible["transaction_date"] >= start_date]
-            revenue = float(window_tx["bill_amount"].sum())
-            count = int(len(window_tx))
-            record[f"historical_revenue_{days}d"] = revenue
-            record[f"transaction_count_{days}d"] = count
-            record[f"revenue_rate_90d_{days}d"] = revenue * 90.0 / days
-
-        recent_count = int(record["transaction_count_90d"]) if 90 in windows else 0
-        if 90 in windows and recent_count >= minimum_transactions:
-            estimate = float(record["revenue_rate_90d_90d"])
-            method = "90d_history"
-            used_count = recent_count
-            status = "sufficient_recent_history"
+            start_date = date - pd.Timedelta(days=days - 1)
+            history = eligible.loc[eligible["transaction_date"] >= start_date]
+            stats = history.groupby("customer_id")["bill_amount"].agg(["sum", "size"])
+            revenue = group["customer_id"].map(stats["sum"]).fillna(0).to_numpy(dtype=float)
+            count = group["customer_id"].map(stats["size"]).fillna(0).to_numpy(dtype=int)
+            metrics.loc[group.index, f"historical_revenue_{days}d"] = revenue
+            metrics.loc[group.index, f"transaction_count_{days}d"] = count
+            metrics.loc[group.index, f"revenue_rate_90d_{days}d"] = revenue * 90.0 / days
+    for days in windows:
+        for prefix in ("historical_revenue", "revenue_rate_90d"):
+            col = f"{prefix}_{days}d"
+            metrics[col] = metrics[col].astype(float)
+        col = f"transaction_count_{days}d"
+        metrics[col] = metrics[col].astype(int)
+    recent = metrics["transaction_count_90d"] if 90 in windows else np.zeros(len(obs))
+    fallback = metrics[f"transaction_count_{fallback_window_days}d"]
+    recent_ok = recent >= minimum_transactions
+    no_history = (fallback == 0) & ~recent_ok
+    if estimator == "adaptive":
+        current = metrics["revenue_rate_90d_90d"] if 90 in windows else np.zeros(len(obs))
+        estimate = np.where(recent_ok, current, metrics[f"revenue_rate_90d_{fallback_window_days}d"])
+        method = np.select([recent_ok, fallback >= minimum_transactions, fallback > 0],
+                           ["90d_history", f"{fallback_window_days}d_fallback", f"{fallback_window_days}d_low_history"],
+                           default="no_history")
+        count = np.where(recent_ok, recent, fallback)
+        status = np.select([recent_ok, fallback >= minimum_transactions, fallback > 0],
+                           ["sufficient_recent_history", "fallback_history_used", "insufficient_history"],
+                           default="no_transaction_history")
+    else:
+        count = metrics["transaction_count_365d"].to_numpy()
+        no_history = count == 0
+        if estimator == "weighted":
+            estimate = (.5 * metrics["revenue_rate_90d_90d"] + .3 * metrics["revenue_rate_90d_180d"]
+                        + .2 * metrics["revenue_rate_90d_365d"])
         else:
-            fallback_count = int(record[f"transaction_count_{fallback_window_days}d"])
-            fallback_revenue = float(record[f"historical_revenue_{fallback_window_days}d"])
-            if fallback_count >= minimum_transactions:
-                estimate = fallback_revenue * 90.0 / fallback_window_days
-                method = f"{fallback_window_days}d_fallback"
-                used_count = fallback_count
-                status = "fallback_history_used"
-            elif fallback_count > 0:
-                # Preserve the observed spend signal, but explicitly mark it weak.
-                estimate = fallback_revenue * 90.0 / fallback_window_days
-                method = f"{fallback_window_days}d_low_history"
-                used_count = fallback_count
-                status = "insufficient_history"
-            else:
-                estimate = np.nan
-                method = "no_history"
-                used_count = 0
-                status = "no_transaction_history"
-
-        record["future_value_estimate_90d"] = estimate
-        record["future_value_method"] = method
-        record["future_value_transaction_count"] = used_count
-        record["future_value_data_status"] = status
-        metrics.append(record)
-
-    metrics_df = pd.DataFrame(metrics, index=obs.index)
-    return pd.concat([result, metrics_df], axis=1)
+            estimate = metrics[f"revenue_rate_90d_{estimator}"]
+            count = metrics[f"transaction_count_{estimator}"].to_numpy()
+        method = np.where(no_history, "no_history", estimator)
+        status = np.select([no_history, count < minimum_transactions],
+                           ["no_transaction_history", "insufficient_history"], default="observed_history")
+    metrics["future_value_estimate_90d"] = np.where(no_history, np.nan, estimate)
+    metrics["future_value_method"] = method
+    metrics["future_value_transaction_count"] = count
+    metrics["future_value_data_status"] = status
+    metrics.index = obs.index
+    return pd.concat([result, metrics], axis=1)

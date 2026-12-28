@@ -107,7 +107,7 @@ def test_custom_evaluation_excludes_future_registrations(tmp_path, monkeypatch):
     campaigns = pd.DataFrame({"customer_id": [1], "campaign_date": ["01-01-2026"],
                               "sent": [1], "delivered": [1], "clicked": [0], "redeemed": [0],
                               "redemption_date": [None]})
-    result = build_custom_model_evaluation(customers, tx, campaigns, model_path=model_path)
+    result = build_custom_model_evaluation(customers, tx, campaigns, model_path=model_path, coverage_end="2026-05-01")
     assert result.customer_id.tolist() == ["1"]
 
 
@@ -119,4 +119,4 @@ def test_custom_evaluation_rejects_pretraining_cutoff(tmp_path):
     customers = pd.DataFrame({"customer_id": ["A"], "registration_date": ["01-01-2024"]})
     tx = pd.DataFrame({"customer_id": ["A", "A"], "transaction_date": ["01-01-2024", "01-06-2025"]})
     with pytest.raises(ValueError, match="training-label cutoff"):
-        build_custom_model_evaluation(customers, tx, pd.DataFrame(), model_path=tmp_path / "model.joblib")
+        build_custom_model_evaluation(customers, tx, pd.DataFrame(), model_path=tmp_path / "model.joblib", coverage_end="2025-06-01")

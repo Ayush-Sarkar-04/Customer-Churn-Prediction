@@ -77,7 +77,7 @@ Customer CSV Data
        |
        v
    Machine Learning
-   (Logistic Regression / Decision Tree / Random Forest)
+   (Logistic Regression / Decision Tree / Random Forest / Gradient Boosting)
        |
        v
    Customer Intelligence Layer
@@ -176,23 +176,30 @@ The model estimates the probability that a customer will fail to make a purchase
  
 ### Temporal evaluation
 
-The Random Forest is the preselected dashboard model. Logistic Regression,
-Decision Tree and Random Forest are compared on the validation period.
-The saved forest is evaluated on the untouched 31 March 2026 test cohort.
+Gradient Boosting is the validation-selected default. All four models remain
+available through the sidebar or `src.ml.model_bundle.resolve_model_path(name)`.
+Each model was searched over 25 randomized configurations on seven expanding
+temporal folds with mature labels; calibration choices and threshold selection
+use development predictions only. The held-out 31 March 2026 cohort was
+reported in earlier versions, so independent prospective data is still needed.
 
-| Test metric | Random Forest |
+| Test metric | Gradient Boosting |
 |---|---:|
-| Accuracy | 79.66% |
-| Precision | 79.31% |
-| Recall | 21.80% |
-| F1 | 34.20% |
-| ROC-AUC | 0.8264 |
+| Accuracy | 75.98% |
+| Precision | 50.30% |
+| Recall | 79.15% |
+| F1 | 61.51% |
+| ROC-AUC | 0.8340 |
+| Average precision | 0.7234 |
+| Brier score | 0.1344 |
 
-Confusion matrix at the model's default threshold
+The operating threshold is 8.11%, selected to maximize validation precision
+with at least 80% validation recall. Validation recall was 80.26%; test recall
+was 79.15%, not a guaranteed minimum.
 
 ```text
-TN: 647   FP: 12
-FN: 165   TP: 46
+TN: 494   FP: 165
+FN: 44    TP: 167
 ```
 
 The training workflow rebuilds as-of features from the raw CSVs, uses the
@@ -200,11 +207,6 @@ original feature table only for its quarterly observation schedule, and
 excludes labels without a complete 90-day outcome window. The included
 run assumes complete transaction coverage through 27 August 2026.
 Verify that coverage date against your data source before retraining.
-
-The original feature CSV's missing header was repaired without changing its
-data rows. The metadata records the hash used during model training and the
-hash of the corrected file separately. The saved model was not retrained
-just for this header change.
 
 ```bash
 python -m src.ml.train --coverage-end 2026-08-27
@@ -284,22 +286,10 @@ Retention Priority = (60% × Churn Probability) + (40% × Customer Value Percent
  
 Score ranges from 0 to 100. These weights and thresholds are illustrative heuristics, not validated business rules. Value percentiles are calculated within each observation date.
 
-On the 870-observation temporal test cohort, threshold sensitivity was:
-
-| Churn probability threshold | Flagged | Precision | Recall |
-|---|---:|---:|---:|
-| 25% | 145 | 70.34% | 48.34% |
-| 50% | 60 | 78.33% | 22.27% |
-| 75% | 18 | 94.44% | 8.06% |
-
-These threshold results use >= comparisons and are separate from the
-classifier's default predictions. They are exploratory diagnostics on the
-held-out cohort, not grounds for choosing a production threshold.
-
-Changing the churn weight from 40% to 60% to 80%, while keeping the other
-weight complementary, changed the count of high-priority observations
-(score 50–75) from 176 to 31 to 44. These observations are not evidence of
-intervention success. Choose weights and capacity using independent business
+The operating threshold is chosen on validation rather than the test cohort.
+The dashboard displays threshold sensitivity for the selected model, including
+its persisted operating threshold. Changing retention weights is exploratory,
+not evidence of intervention success. Choose weights and capacity using independent business
 validation.
 
  
@@ -571,9 +561,10 @@ For uploaded data, call the same function with the output of
 table, using the verified extract date. If purchase flags are absent,
 purchase recommendations are unavailable, but engagement and redemption
 recommendations remain possible when their metrics are verifiable.
-The supplied demo analytics and training campaign files have different
-coverage and outcome schemas; do not join them to manufacture missing
-event timestamps.
+The two demo campaign files were reconciled on IDs and all shared exposure
+fields, recovering 701 recorded redemption dates. Click and delivery timestamps
+and linked conversion outcomes remain unavailable. Coverage dates are declared
+demo assumptions, not verified extract completeness; see data/coverage_metadata.json.
 
 Results include segment statuses, qualifying ranked recommendations,
 all completed category summaries (including exclusions), preliminary
@@ -930,7 +921,7 @@ Predicted probabilities should not automatically be interpreted as perfectly cal
  
 ### Feature Importance
  
-Random Forest feature importance describes the contribution of features to model behavior. It does not establish causal drivers of churn. Important features are correlated with churn, not necessarily causal.
+Selected-model feature importance describes the contribution of features to model behavior. It does not establish causal drivers of churn. Important features are correlated with churn, not necessarily causal.
  
 ### RFM Segmentation
  
@@ -1001,3 +992,23 @@ The system provides decision-makers with multiple analytical lenses to understan
  
 ---
 
+
+## Integrated backend (Sprint 4)
+
+`src.analytics.pipeline.build_analytics_snapshot` validates core inputs and
+builds a single exact-date scored economic snapshot. Pass saved features for
+historical demo dates, or omit them to score the latest custom data. Reuse it
+with `plan_snapshot` for targeting, budget scenarios and campaign recommendations.
+Optional campaign outcomes require an explicitly confirmed coverage date; a
+missing outcome table does not prevent targeting or budgeting. Custom historical
+model diagnostics likewise require a confirmed complete transaction coverage end.
+
+The default 90-day revenue estimator uses trailing 180-day spending, selected
+on earlier mature cohorts. See `models/revenue_evaluation.json` for competing
+estimators, errors, bias and segment results. Estimates are not guarantees of
+future revenue or savings. No exposure is imputed for customers without eligible
+history. The legacy adaptive estimator is available via `estimator="adaptive"`.
+
+The model manifest contains per-model validation and test metrics, calibration
+comparisons, search settings, native importance, permutation importance and
+segment reliability flags. Test metrics are descriptive, not tuning inputs.

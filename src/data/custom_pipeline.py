@@ -1,14 +1,10 @@
-from pathlib import Path
-
 import pandas as pd
 
 from src.analytics.retention import calculate_retention_priority
 from src.analytics.segmentation import assign_customer_segments
 from src.features.feature_engineering import build_customer_features
 from src.data.dates import parse_project_dates
-from src.ml.predict import MODEL_PATH, load_model
-from src.ml.prepare_dataset import FEATURE_COLUMNS
-from src.ml.risk import assign_risk_levels
+from src.ml.predict import MODEL_PATH, predict_customers
 
 
 
@@ -50,9 +46,10 @@ def _prepare_custom_features(
         campaigns,
     )
 
-    # IMPORTANT:
-    # build_customer_features in the existing project expects
-    # positional arguments, not customers= / transactions= / campaigns=.
+    registration = parse_project_dates(customers["registration_date"])
+    if registration.isna().any():
+        raise ValueError("Invalid customer registration date.")
+    customers = customers.loc[registration <= observation_date]
     features = build_customer_features(
         customers.copy(),
         transactions.copy(),
@@ -149,7 +146,7 @@ def build_custom_customer_analytics(
              ↓
         Feature Engineering
              ↓
-        Random Forest Prediction
+        Selected Model Prediction
              ↓
         Churn Probability
              ↓
@@ -159,7 +156,7 @@ def build_custom_customer_analytics(
              ↓
         Retention Priority
              ↓
-        Expected Revenue at Risk
+        Retention Analytics
 
     Custom data produces predicted churn. A true historical churn
     label requires a future 90-day outcome window and is therefore
@@ -186,123 +183,15 @@ def build_custom_customer_analytics(
         campaigns,
     )
 
-    # ---------------------------------------------------------
-    # 3. Verify model feature availability
-    # ---------------------------------------------------------
-
-    missing_features = [
-        column
-        for column in FEATURE_COLUMNS
-        if column not in features.columns
-    ]
-
-    if missing_features:
-        raise ValueError(
-            "Custom data could not produce the required model "
-            "features: "
-            + ", ".join(missing_features)
-        )
-
-    X = features[FEATURE_COLUMNS].copy()
-
-    # ---------------------------------------------------------
-    # 4. Convert model features to numeric values
-    # ---------------------------------------------------------
-
-    for column in FEATURE_COLUMNS:
-        X[column] = pd.to_numeric(
-            X[column],
-            errors="coerce",
-        )
-
-    if X.isna().any().any():
-        missing_columns = X.columns[
-            X.isna().any()
-        ].tolist()
-
-        raise ValueError(
-            "Model features contain missing or non-numeric "
-            "values: "
-            + ", ".join(missing_columns)
-        )
-
-    # ---------------------------------------------------------
-    # 5. Load the trained Random Forest
-    # ---------------------------------------------------------
-
-    model_path = Path(model_path)
-
-    if not model_path.exists():
-        raise FileNotFoundError(
-            f"Saved model not found: {model_path}"
-        )
-
-    model = load_model(model_path)
-
-    if not hasattr(model, "predict"):
-        raise ValueError(
-            "Saved model does not provide a predict method."
-        )
-
-    if not hasattr(model, "predict_proba"):
-        raise ValueError(
-            "Saved model does not provide a predict_proba method."
-        )
-
-    # ---------------------------------------------------------
-    # 6. Generate churn prediction and probability
-    # ---------------------------------------------------------
-
-    churn_predictions = model.predict(X)
-
-    churn_probabilities = model.predict_proba(X)[:, 1]
-
-    predictions_df = features.loc[X.index].copy()
-
-    predictions_df["churn_prediction"] = (
-        churn_predictions.astype(int)
-    )
-
-    predictions_df["churn_probability"] = (
-        churn_probabilities.astype(float)
-    )
-
-    # ---------------------------------------------------------
-    # 7. Assign risk level
-    # ---------------------------------------------------------
-
-    risk_levels = assign_risk_levels(predictions_df["churn_probability"])
-
-    predictions_df["risk_level"] = risk_levels
-
-    # ---------------------------------------------------------
-    # 8. Assign RFM customer segments
-    # ---------------------------------------------------------
-
-    predictions_df = _assign_segments(
-        predictions_df
-    )
-
-    # ---------------------------------------------------------
-    # 9. Calculate retention priority
-    # ---------------------------------------------------------
-
-    predictions_df = calculate_retention_priority(
-        predictions_df
-    )
-
-    # ---------------------------------------------------------
-    # 11. Add custom-data metadata
-    # ---------------------------------------------------------
-
-    predictions_df["predicted_churn"] = (
-        predictions_df["churn_prediction"]
-    )
-
+    predictions_df = features.reset_index(drop=True).copy()
+    if predictions_df.empty:
+        raise ValueError("No registered customers available at the observation date.")
+    prediction = predict_customers(predictions_df, model_path=model_path)
+    for column in ("churn_prediction", "churn_probability", "risk_level"):
+        predictions_df[column] = prediction[column].to_numpy()
+    predictions_df = calculate_retention_priority(_assign_segments(predictions_df))
+    predictions_df["predicted_churn"] = predictions_df["churn_prediction"]
     predictions_df["data_mode"] = "Custom Data"
-
-    predictions_df["prediction_observation_date"] = (
-        observation_date
-    )
+    predictions_df["prediction_observation_date"] = observation_date
 
     return predictions_df

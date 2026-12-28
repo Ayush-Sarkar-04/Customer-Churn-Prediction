@@ -15,6 +15,7 @@ import pandas as pd
 
 from src.analytics.economic_value import calculate_economic_value_at_risk
 from src.analytics.future_value import estimate_future_customer_value
+from src.analytics.revenue_evaluation import selected_revenue_estimator
 from src.data.dates import parse_project_dates, parse_project_date
 
 
@@ -249,7 +250,7 @@ def compare_targeting(observations, risk: Selection, exposure: Selection,
     }
 
 
-def _observations_with_exposure(observations, transactions, observation_date, segments):
+def _observations_with_exposure(observations, transactions, observation_date, segments, estimator=None):
     """Build exposure on one already-scored snapshot, never from future transactions."""
     if not isinstance(observations, pd.DataFrame):
         raise TypeError("observations must be a pandas DataFrame.")
@@ -259,14 +260,15 @@ def _observations_with_exposure(observations, transactions, observation_date, se
     cohort, chosen = _normalise_observations(temporary, observation_date, segments)
     if cohort.empty:
         return cohort, chosen
-    estimates = estimate_future_customer_value(cohort.drop(columns="revenue_exposure_90d"), transactions)
+    estimates = estimate_future_customer_value(cohort.drop(columns="revenue_exposure_90d"), transactions,
+                                               estimator=estimator or selected_revenue_estimator())
     return calculate_economic_value_at_risk(estimates), chosen
 
 
 def compare_targeting_with_transactions(observations, transactions, risk: Selection,
-                                        exposure: Selection, observation_date=None, segments=None):
+                                        exposure: Selection, observation_date=None, segments=None, *, estimator=None):
     """Add as-of 90-day spend estimates to existing scored customer observations."""
-    scored, chosen = _observations_with_exposure(observations, transactions, observation_date, segments)
+    scored, chosen = _observations_with_exposure(observations, transactions, observation_date, segments, estimator)
     if scored.empty:
         raise NoEligibleCustomers("No eligible customers for risk targeting.")
     return compare_targeting(scored, risk, exposure, chosen, segments)

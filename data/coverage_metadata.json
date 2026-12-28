@@ -1,0 +1,41 @@
+{
+  "source": "synthetic demonstration data",
+  "coverage_verified": false,
+  "coverage_note": "Generation or source export completeness documentation is unavailable. Maximum recorded event dates are observed facts, not certified extraction cutoffs.",
+  "campaigns": {
+    "first_event": "2023-09-17",
+    "last_event": "2026-08-31",
+    "declared_demo_cutoff": "2026-08-31",
+    "verified": false
+  },
+  "transactions": {
+    "first_event": "2023-10-18",
+    "last_event": "2026-08-27",
+    "declared_demo_cutoff": "2026-08-27",
+    "verified": false
+  },
+  "redemption_dates": {
+    "recovered": 701,
+    "verified_against_training_campaigns": true
+  },
+  "delivery_date_available": false,
+  "click_date_available": false,
+  "click_purchase_link_available": false,
+  "purchase_window_check_at_declared_cutoff": {
+    "7": {
+      "checked": 7667,
+      "mismatches": 0,
+      "incomplete": 333
+    },
+    "14": {
+      "checked": 7478,
+      "mismatches": 0,
+      "incomplete": 522
+    },
+    "30": {
+      "checked": 7030,
+      "mismatches": 0,
+      "incomplete": 970
+    }
+  }
+}
