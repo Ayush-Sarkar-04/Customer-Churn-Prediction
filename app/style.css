@@ -1,0 +1,150 @@
+body, .stApp, .stApp :is(p,button,input,textarea,label,h1,h2,h3,select,summary,[data-baseweb="select"],.stMarkdown), [role="listbox"] {
+ font-family:"Times New Roman", Times, serif !important;
+}
+.stApp header[data-testid="stHeader"] {background:transparent;height:0}
+[data-testid=stMainBlockContainer]{max-width:1650px;padding:2.1rem 2.3rem 4rem}
+[data-testid=stSidebar]{width:255px!important; min-width:255px!important}
+[data-testid=stSidebar][aria-expanded=false]{min-width:0!important}
+[data-testid=stSidebarUserContent]{padding:0 .9rem}
+[data-testid=stSidebarHeader]{height:2rem}
+.stApp h1{font-size:clamp(1.65rem,2.7vw,2.55rem);padding:0;line-height:1.08;letter-spacing:-.03em}
+.stApp h2{font-size:1.5rem;padding:.3rem 0 0}
+.stApp h3{font-size:1.18rem;padding:.2rem 0}
+.stApp .brand{font:bold 2rem/1 "Times New Roman",Times,serif;padding:0 .45rem 1.35rem;border-bottom:1px solid #AD8B54;margin-bottom:.6rem}
+.stApp [data-testid=stSidebar] .stButton button{justify-content:flex-start;text-align:left;border:none;min-height:46px;padding-left:.6rem}
+.stApp [data-testid=stSidebar] .stButton button[kind=secondary]{background:transparent;color:#faf7f0}
+.stApp [data-testid=stSidebar] .stButton button:hover{background:#694938;color:white}
+.stApp [data-testid=stSidebar] .stButton button[kind=primary]{background:#984426;color:white}
+.st-key-tabs{border-bottom:1px solid #b79a70}
+.st-key-tabs .stButton button{background:transparent!important;color:#352a25;border:0;border-radius:0;min-height:44px;padding:.3rem .42rem}
+.st-key-tabs .stButton button[kind=primary],.st-key-tabs button:hover{color:#933e23;border-bottom:3px solid #933e23}
+.st-key-tabs .stButton button[kind=primary] p{font-weight:bold}
+.stApp .strip{display:flex;flex-wrap:wrap;justify-content:space-around;padding:1rem 0;border-block:1px solid #ad8b54}
+.strip div{text-align:center;flex:1 1 135px;padding:0 .45rem;border-left:1px solid #ad8b54}
+.strip div:first-child{border:0}
+.strip strong{display:block;font-size:clamp(1.55rem,2.5vw,2.2rem);line-height:1.18;color:#933e23;overflow-wrap:anywhere}
+.notes{border-left:1px solid #ad8b54;padding-left:1.2rem}
+.notes p{line-height:1.3;margin:0 0 .72rem}
+.stApp :focus-visible{outline:3px solid #933e23!important;outline-offset:3px}
+.stApp [data-testid=stSidebar] :focus-visible{outline-color:#ebc88c!important}
+.stApp [data-testid=stCaptionContainer] p{color:#665247}
+.stApp [data-testid=stSidebar] [data-testid=stCaptionContainer] p{color:#ebc88c}
+@media(max-width:850px){[data-testid=stMainBlockContainer]{padding:3rem 1rem}.strip div{flex-basis:48%;border:none}.notes{padding-left:.7rem}}
+[data-testid=stSidebar] [data-testid=stSidebarContent] [data-testid=stSidebarUserContent],
+[data-testid=stSidebar] [data-testid=stSidebarContent] [data-testid=stSidebarUserContent] > div:first-child{padding-inline:.35rem!important}
+[data-testid=stSidebar] [data-testid=stSidebarContent] [data-testid=stSidebarUserContent]{padding-top:0!important}
+.stApp [data-testid=stSidebar] .stButton button p{white-space:nowrap;font-size:17px}
+.stApp [data-testid=stSidebar] .stButton button{padding-inline:.4rem}
+.stApp [data-testid=stSidebar] .stButton button>div{justify-content:flex-start}
+.stApp [data-testid=stSidebar] .brand{font-size:1.8rem}
+[data-testid=stAppViewContainer] [data-testid=stMainBlockContainer]{padding-top:1rem}
+.stApp [data-testid=stMainBlockContainer] > [data-testid=stVerticalBlock]{gap:.62rem}
+.stApp [data-baseweb=select]>div{border:1px solid #997d56;background:#faf7f0}
+.stApp [data-testid=stToolbar] {pointer-events:none}
+.stApp [data-testid=stToolbar] > div > div:last-child:not(:has([data-testid=stExpandSidebarButton])){display:none}
+.stApp [data-testid=stExpandSidebarButton] {pointer-events:auto;position:fixed;top:.35rem;left:.25rem;width:44px;height:44px;background:#352a25;color:#ebc88c}
+.stApp [data-testid=stExpandSidebarButton] > span {position:absolute;clip-path:inset(50%)}
+.stApp [data-testid=stExpandSidebarButton]::after {content:"CI";font:bold 18px Times,serif}
+.stApp:has([data-testid=stExpandSidebarButton]) [data-testid=stMainBlockContainer]{padding-left:3.5rem}
+
+/* Warm editorial overrides for the generated web scale. */
+:root{
+ --color-background:#faf7f0;--color-surface:#f2ebdf;--color-text:#352a25;
+ --color-text-muted:#665247;--color-border:#cdbb9d;
+ --positive:#526c55;--negative:#963f35;--font-size-body:18px;--font-size-caption:15px
+}
+.stApp [data-testid=stMainBlockContainer]{padding:var(--space-7) clamp(22px,3vw,52px) 64px}
+.stApp [data-testid=stMainBlockContainer] > [data-testid=stVerticalBlock]{gap:var(--space-4)}
+.stApp h1{font-size:clamp(30px,2.75vw,var(--font-size-display))}
+.stApp h2{font-size:var(--font-size-h2);line-height:1.15}
+.stApp h3{font-size:var(--font-size-h3)}
+.stApp [data-testid=stCaptionContainer] p,.purpose,.notes small{color:var(--color-text-muted);font-size:var(--font-size-caption);line-height:1.4}
+.stApp .purpose{font-size:17px;margin-top:4px}
+.stApp .notes{padding:4px 0 4px var(--space-6);border-color:var(--color-border)}
+.notes strong{display:block;font-size:var(--font-size-h3);line-height:1.18;margin-bottom:6px}
+.notes .application{color:var(--brand-800);margin:var(--space-4) 0}
+.notes small{display:block}
+.stApp .strip{padding:var(--space-4) 0;border-color:var(--color-border)}
+.strip div{font-size:17px;border-color:var(--color-border)}
+.strip strong{color:var(--color-primary);font-variant-numeric:tabular-nums}
+.stApp .nav-section{font:600 12px/16px "Times New Roman",Times,serif;letter-spacing:2px;text-transform:uppercase;color:#ebc88c;margin:18px 0 4px 8px}
+.stApp [data-testid=stSidebar] .stButton button[kind=primary]{background:#66402f;box-shadow:inset 3px 0 #e2b2a3;border-radius:var(--radius-small)}
+.stApp [data-testid=stSidebar] .stButton button{min-height:44px}
+.stApp [data-testid=stSidebarHeader] button{min-width:44px;min-height:44px}
+.stApp [data-testid=stSidebarHeader]{height:48px}
+.stApp [data-testid=stSidebar] .brand{padding-bottom:16px;margin-bottom:0}
+.stApp [data-testid=stMain] button[kind=primary]:not(.st-key-tabs button){background:var(--color-primary);border-radius:var(--radius-button);padding-inline:var(--space-5)}
+.stApp [data-testid=stMain] button[kind=primary]:not(.st-key-tabs button):hover{background:var(--brand-800)}
+.stApp [data-testid=stExpander] details{border:0;border-top:1px solid var(--color-border);border-radius:0}
+.stApp [data-testid=stExpander] summary p{font-size:16px}
+.stApp [data-baseweb=select]>div{border-radius:var(--radius-small)}
+.stApp [data-baseweb=tag]{background:var(--brand-100);color:var(--brand-900)}
+.stApp .modebar-btn{min-height:28px;min-width:28px}
+.stApp [data-testid=stDownloadButton] button{border-color:var(--color-border);background:transparent;color:var(--brand-800)}
+.stApp [data-testid=stDownloadButton] p{font-size:16px}
+.stApp .st-key-tabs [data-testid=stHorizontalBlock]{flex-wrap:nowrap;overflow-x:auto;gap:var(--space-3)}
+.st-key-tabs button p{white-space:nowrap}
+@media(max-width:1210px){
+ .stApp [data-testid=stMainBlockContainer]{padding-inline:20px}
+ .stApp .st-key-tabs [data-testid=stHorizontalBlock]{gap:2px}
+ .st-key-tabs button p{font-size:16px}
+ .st-key-tabs .stButton button{padding-inline:5px}
+ .stApp h1{font-size:29px}
+ .stApp [data-baseweb=select] div{font-size:15px}
+}
+@media(max-width:850px){.stApp [data-testid=stMainBlockContainer]{padding:55px 16px 36px!important}}
+.stApp .matrix{width:100%;border-collapse:separate;border-spacing:4px;text-align:center}
+.stApp .matrix caption{font-weight:bold;text-align:left;margin-bottom:8px}
+.stApp .matrix td,.stApp .matrix th{padding:12px;border:none;text-align:center}
+.stApp .matrix td{background:#e4ebdf;color:#364d39}
+.stApp .matrix td.miss{background:var(--brand-100);color:var(--negative)}
+.stApp [data-testid=stCaptionContainer],.stApp [data-testid=stCaptionContainer] p{color:#665247!important;opacity:1}
+.stApp [data-testid=stSidebar] [data-testid=stSidebarUserContent] [data-testid=stVerticalBlock]{min-width:191px}
+.stApp [data-testid=stSidebar] .stButton button{min-width:191px}
+.stApp [data-testid=stSidebar] .brand{width:191px}
+.stApp [data-testid=stMainBlockContainer] [data-testid=stSelectbox] [data-baseweb=select] >div{padding-inline:0}
+@media(max-width:1100px){
+.stApp [data-baseweb=select] div{font-size:14px}
+.stApp [data-testid=stMainBlockContainer] h1{font-size:26px}
+}
+
+/* Compact navigation stays interactive when the menu is reduced. */
+[data-testid=stSidebar]:has(.sidebar-compact-marker){width:74px!important;min-width:74px!important;max-width:74px!important}
+[data-testid=stSidebar]:has(.sidebar-compact-marker) [data-testid=stSidebarUserContent] [data-testid=stVerticalBlock],
+[data-testid=stSidebar]:has(.sidebar-compact-marker) .stButton button{min-width:0!important}
+[data-testid=stSidebar]:has(.sidebar-compact-marker) .brand{font-size:0!important;width:auto!important;text-align:center;padding:0 0 12px!important}
+[data-testid=stSidebar]:has(.sidebar-compact-marker) .brand:after{content:"CI";font:bold 20px "Times New Roman";color:#ebc88c}
+[data-testid=stSidebar]:has(.sidebar-compact-marker) .nav-section,
+[data-testid=stSidebar]:has(.sidebar-compact-marker) .stButton button p{display:none!important}
+[data-testid=stSidebar]:has(.sidebar-compact-marker) .stButton button{justify-content:center!important;width:48px!important;min-height:46px}
+[data-testid=stSidebar]:has(.sidebar-compact-marker) .stButton button>div{justify-content:center}
+[data-testid=stSidebarHeader]{display:none}
+.story-question{font-size:20px;line-height:1.3;color:#59463d;margin:8px 0 6px}
+.story-finding{font:bold clamp(27px,2.5vw,38px)/1.12 "Times New Roman",serif;color:#933e23;margin:4px 0 12px}
+.story-bridge{border-top:1px solid #cdbb9d;padding:14px 0 2px;margin-top:18px;color:#59463d}
+
+/* Hover remains visually separate from the selected workspace. */
+.stApp [data-testid=stSidebar] .stButton button[kind=secondary]:hover{
+ background:rgba(255,255,255,.08);color:#fff;box-shadow:none
+}
+.stApp [data-testid=stSidebar] .stButton button[kind=primary]:hover{
+ background:#66402f;box-shadow:inset 3px 0 #e2b2a3
+}
+
+/* Give icon buttons a full, consistent active surface. */
+.stApp [data-testid=stSidebar]:has(.sidebar-compact-marker) .stButton{
+ width:48px!important;min-width:48px!important;max-width:48px!important;
+}
+.stApp [data-testid=stSidebar]:has(.sidebar-compact-marker) .stButton button{
+ width:48px!important;min-width:48px!important;max-width:48px!important;
+ padding:0!important;justify-content:center!important;
+}
+.stApp [data-testid=stSidebar]:has(.sidebar-compact-marker) .stButton button > div{
+ width:100%;justify-content:center!important;
+}
+.stApp [data-testid=stSidebar]:has(.sidebar-compact-marker) .stButton{
+ transform:translateX(-32px);
+}
+.stApp [data-testid=stSidebar]:has(.sidebar-compact-marker) .brand{
+ transform:translateX(-18px);
+}
