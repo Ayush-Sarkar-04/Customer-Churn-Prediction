@@ -121,6 +121,8 @@ def targeting(df, segments, limits):
         st.info("Inputs changed. Compare again to update the lists.")
         return
     overlap = result["overlap"]
+    st.html(f'<div class="story-finding">{overlap["both"]:,} customers appear on both target lists.</div>')
+    st.caption("These lists reflect the current selection. Continue to Budget to compare independent scenarios.")
     metrics(
         ("Both lists", overlap["both"]),
         ("Risk only", overlap["risk_only"]),
@@ -216,12 +218,7 @@ def show_budget(result):
 
 def retention(df, frames, custom):
     st.html('<div class="story-question">Who should we prioritize, and what can the budget cover?</div>')
-    if "target_result" in S:
-        overlap = S.target_result[1]["overlap"]
-        st.html(f'<div class="story-finding">{overlap["both"]:,} customers appear on both target lists.</div>')
-        st.caption("Compare the lists below, then use the Budget stage to explore independent alternatives.")
-    else:
-        st.caption("Choose an objective, compare risk and exposure lists, then test what a budget can cover.")
+    st.caption("Choose an objective, compare risk and exposure lists, then test what a budget can cover.")
     if S.stage != 2:
         S.pop("editor_base", None)
     panel = (
@@ -309,7 +306,19 @@ def retention(df, frames, custom):
             goal + ". Review each alternative before exporting a shortlist.",
         )
         if "budget_result" in S:
-            show_budget(S.budget_result[1])
+            result = S.budget_result[1]
+            preferred = {
+                "Reach high-risk customers": "risk",
+                "Prioritize exposed revenue": "exposure",
+                "Balance value and risk": "retention_priority",
+            }[goal]
+            matching = [name for name, row in result["scenarios"].items()
+                        if row["status"] == "ok" and row["summary"]["strategy"] == preferred]
+            if matching:
+                st.info("Your objective aligns with the " + preferred.replace("_", " ") + " strategy. Compare eligible scenarios and their missing estimates before choosing.")
+            else:
+                st.info("No valid scenario matches the selected objective. Add one in Budget to compare it with the alternatives.")
+            show_budget(result)
         else:
             st.info("No current simulation. Run Budget to compare alternatives.")
         if "target_result" in S:

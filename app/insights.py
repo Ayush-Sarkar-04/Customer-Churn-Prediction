@@ -59,13 +59,6 @@ def analysis(df, measure, label, title, purpose, action, limit, field=SEG):
             else f"{len(known)} of {len(agg)} groups have comparable values. Review the group sizes before choosing a target."
         )
         notes(finding, outcome, action, limit)
-        if S.page == 0:
-            calls = [
-                ("Explore retention planning →", 3, 0),
-                ("Inspect segmentation →", 1, 1),
-                ("Compare target lists →", 3, 1),
-            ]
-            link(*calls[S.stage], type="primary")
     with st.expander("All groups and estimate coverage"):
         table(agg, "group breakdown")
 
@@ -121,6 +114,20 @@ def overview(df, frames, custom):
             "Compare the leading segments in Retention Planning before allocating spend.",
             LIMIT,
         )
+        st.html('<div class="story-bridge">Exposure tells one part of the story. Next, consider how many customers show elevated churn risk.</div>')
+        objective("How many customers need closer attention?", "Compare the size of the high-risk group with the available exposure estimates.")
+        high_group = df[df[RISK] >= 0.5]
+        known = high_group[EXP].notna().sum()
+        missing = high_group[EXP].isna().sum()
+        risk_exposure = high_group[EXP].sum(min_count=1)
+        metrics(("High-risk customers", f"{len(high_group):,}"), ("With estimates", f"{known:,}"), ("Missing estimates", f"{missing:,}"))
+        notes(
+            f"{len(high_group):,} customers have churn probability of at least 50%.",
+            f"Known 90-day exposure for this group is {fmt(risk_exposure)}." if known else "Exposure is unavailable for this group.",
+            "Compare risk-based and exposure-based shortlists before deciding whom to contact.",
+            "The 50% risk band differs from the saved model's decision threshold. Exposure is an estimate, not expected savings.",
+        )
+        link("Compare retention strategies →", 3, 1, type="primary")
     elif S.stage == 1:
         analysis(
             df,
@@ -131,6 +138,8 @@ def overview(df, frames, custom):
             "Check whether the largest group also drives revenue exposure.",
             "Segment size alone cannot establish value or future churn.",
         )
+        st.html('<div class="story-bridge">Size shows where relationships are concentrated. Segment-level risk helps decide where to investigate next.</div>')
+        link("Explore customer segments →", 1, 1, type="primary")
     else:
         analysis(
             df,
@@ -141,6 +150,8 @@ def overview(df, frames, custom):
             "Compare risk and exposure lists before choosing who to contact.",
             "50% defines the high-risk band. The model uses a separate decision threshold.",
         )
+        st.html('<div class="story-bridge">A high-risk population is a starting point. Compare it with revenue exposure before selecting a strategy.</div>')
+        link("Compare target lists →", 3, 1, type="primary")
 
 
 def browser(df, name):

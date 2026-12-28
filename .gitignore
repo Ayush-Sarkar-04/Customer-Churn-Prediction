@@ -17,6 +17,9 @@ outputs/
 
 # Local environment/config
 .env
+.env.*
+!.env.example
+.streamlit/secrets.toml
 
 # VS Code local settings
 .vscode/

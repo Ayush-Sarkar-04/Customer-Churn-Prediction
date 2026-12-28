@@ -1,6 +1,6 @@
 # Customer Churn Prediction & Campaign Analytics
 
-An end-to-end machine learning platform for customer intelligence, churn prediction, and retention decision support.
+An end-to-end machine learning platform for customer intelligence, churn prediction, and retention decision support. The public demo uses synthetic data and is intended for synthetic or non-sensitive uploads only. Do not upload real customer or confidential data.
 
 [**Full Technical Documentation — GitHub Wiki**](https://github.com/Ayush-Sarkar-04/Customer-Churn-Prediction/wiki)
 
@@ -32,7 +32,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-448 automated tests passed.
+Run the test suite to verify your installation.
 
 ## Documentation
 

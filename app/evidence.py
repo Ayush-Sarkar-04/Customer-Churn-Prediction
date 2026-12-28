@@ -90,6 +90,8 @@ def campaigns(df, frames, custom):
             "Redemption can occur without a click. Counts include repeated contacts.",
         )
         table(agg, "performance")
+        st.html('<div class="story-bridge">Delivery and clicks describe past activity. The next step is to review segment-level response evidence before choosing a category to test.</div>')
+        link("Explore campaign recommendations →", 4, 2, type="primary")
     else:
         objective(
             "Which offers attracted this customer?",
@@ -145,6 +147,8 @@ def recommendations(df, cp, custom):
     save(message)
     a, b, c, d = st.columns(4)
     goal = a.selectbox("Response", ["purchase", "redemption", "engagement"])
+    if custom and goal == "purchase":
+        st.info("The current custom CSV upload does not accept purchase outcome fields. Purchase recommendations are unavailable for these uploads.")
     window = b.selectbox("Window (days)", [30, 14, 7])
     lookback = c.selectbox("Lookback (days)", [90, 30, 180, 365])
     minimum = d.number_input("Min. deliveries", 1, None, 30)
@@ -390,6 +394,9 @@ def diagnostics(df, frames, custom):
         "Compare the contact workload with available capacity and the cost of missed churn.",
         "This cohort may differ from the current population. Flags do not establish response to outreach.",
     )
+    if S.stage == 0:
+        st.html('<div class="story-bridge">The summary shows overall performance. Inspect the errors to understand the workload behind those metrics.</div>')
+        link("Explore prediction errors →", 5, 3)
     if S.stage == 1:
         thresholds = sorted(set([i / 10 for i in range(11)] + [threshold]))
         curve = pd.DataFrame(
@@ -455,24 +462,38 @@ def activate():
     go_to(0)
 
 
+def clear_custom_data():
+    """Remove uploaded data and derived results from this session."""
+    revision = S.get("revision", 0) + 1
+    for key in list(S):
+        del S[key]
+    S.revision = revision
+    S.dataset = "Demo"
+    go_to(6)
+
+
 def management(frames, raw, custom):
     names = ["customers", "transactions", "campaigns"]
     st.html('<div class="story-question">Is the active data ready to support decisions?</div>')
     st.caption(("Custom dataset active" if custom and frames else "Demo dataset active" if not custom else "Custom dataset not yet active")
                + " · Review quality and confirm source coverage before interpreting results.")
     if S.stage == 0:
+        st.warning("Public demo: upload synthetic or non-sensitive data only. Do not upload real customer or confidential information.")
+        st.button("Clear uploaded data from this session", on_click=clear_custom_data,
+                  help="Removes the active custom dataset and analysis results from this session.")
         st.header("Validate a custom dataset")
         st.caption(
             "1   Upload three files     ·     2   Validate and review     ·     3   Activate"
         )
         st.write(
-            "Upload three CSV files. Each file can contain up to 500,000 rows and 50 MB. Use ISO or DD-MM-YYYY dates. Uploaded records stay in this session."
+            "Upload three CSV files. Each file can contain up to 500,000 rows and 50 MB. Use ISO or DD-MM-YYYY dates. Uploads are processed on the server during this session. This demo is not intended for confidential data."
         )
         files = {}
         for col, name, frame in zip(st.columns(3), names, raw):
             with col:
                 files[name] = st.file_uploader(
-                    name.title(), type="csv", on_change=lambda: S.pop("candidate", None)
+                    name.title(), type="csv", key=f"upload_{name}_{S.get('revision', 0)}",
+                    on_change=lambda: S.pop("candidate", None)
                 )
                 st.download_button(
                     "Template · " + name,

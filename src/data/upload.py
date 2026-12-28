@@ -1,4 +1,5 @@
-from io import BytesIO
+from io import BytesIO, TextIOWrapper
+import csv
 from typing import Dict, Mapping, Any
 
 import pandas as pd
@@ -71,24 +72,40 @@ def _read_csv(
     if errors:
         return None, errors
 
+    # Check the header before allowing pandas to allocate a wide table.
+    # All supported input schemas have fewer than 64 columns.
     try:
-        df = pd.read_csv(BytesIO(file_bytes), dtype={
-            "customer_id": "string", "transaction_id": "string", "campaign_id": "string"
-        })
+        with TextIOWrapper(BytesIO(file_bytes), encoding="utf-8-sig", newline="") as stream:
+            header = next(csv.reader(stream), [])
+        if len(header) > 64:
+            return None, [f"{dataset_name}: CSV contains too many columns (maximum 64)."]
+    except (UnicodeError, csv.Error):
+        return None, [f"{dataset_name}: unable to read CSV header. Check UTF-8 encoding and CSV format."]
+
+    frames = []
+    count = 0
+    try:
+        # nrows prevents parsing the remainder after the first over-limit row.
+        reader = pd.read_csv(
+            BytesIO(file_bytes),
+            dtype={"customer_id": "string", "transaction_id": "string", "campaign_id": "string"},
+            chunksize=25_000,
+            nrows=MAX_ROWS + 1,
+            encoding="utf-8-sig",
+        )
+        for chunk in reader:
+            count += len(chunk)
+            if count > MAX_ROWS:
+                return None, [f"{dataset_name}: file contains more than {MAX_ROWS:,} rows; maximum allowed is {MAX_ROWS:,} rows."]
+            for column in chunk.select_dtypes(include=["object", "string"]):
+                if chunk[column].str.len().gt(65_536).any():
+                    return None, [f"{dataset_name}: a field exceeds 65,536 characters."]
+            frames.append(chunk)
+        df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=header)
         if "customer_id" in df:
             df["customer_id"] = df["customer_id"].str.strip()
-    except Exception as exc:
-        return None, [
-            f"{dataset_name}: unable to read CSV file: {exc}"
-        ]
-
-    if len(df) > MAX_ROWS:
-        return None, [
-            (
-                f"{dataset_name}: file contains {len(df):,} rows; "
-                f"maximum allowed is {MAX_ROWS:,} rows."
-            )
-        ]
+    except (ValueError, TypeError, UnicodeError, pd.errors.ParserError, pd.errors.EmptyDataError):
+        return None, [f"{dataset_name}: unable to read CSV file. Check its encoding and format."]
 
     return df, []
 
