@@ -47,14 +47,26 @@ def analysis(df, measure, label, title, purpose, action, limit, field=SEG):
             display = f"{int(value):,} customers"
         elif measure == "risk_pct":
             display += "%"
-        finding = (
-            f"{lead[field]} leads with {display}."
-            if tied == 1
-            else f"{tied} groups share the highest value of {display}."
-        )
+        subject = str(lead[field])
+        if tied > 1:
+            finding = f"{tied} groups share the highest value of {display}."
+        elif field == "risk_level":
+            finding = f"{display} fall in the {subject.lower()} risk band."
+        elif field == "retention_priority":
+            finding = f"{display} have {subject.lower()} retention priority."
+        elif measure == "risk_pct":
+            finding = f"{subject} has the highest average churn risk: {display}."
+        elif measure == "high_risk":
+            finding = f"{subject} has the most high-risk customers: {display}."
+        elif measure == "customers":
+            finding = f"{subject} is the largest segment, with {display}."
+        elif measure == "exposure":
+            finding = f"{subject} has the most known exposure: {display}."
+        else:
+            finding = f"{subject} has the highest estimated revenue: {display}."
         share = value / known[measure].sum() if known[measure].sum() > 0 else None
         outcome = (
-            f"The leading group accounts for {share:.1%} of the measured total."
+            f"That represents {share:.1%} of the total shown."
             if share is not None and measure != "risk_pct" and tied == 1
             else f"{len(known)} of {len(agg)} groups have comparable values. Review the group sizes before choosing a target."
         )
@@ -65,9 +77,9 @@ def analysis(df, measure, label, title, purpose, action, limit, field=SEG):
 
 def overview(df, frames, custom):
     questions = [
-        "How healthy is the customer base, and where is revenue exposed?",
-        "Which customer relationships shape the business?",
-        "Where should we investigate elevated churn risk?",
+        "Portfolio snapshot",
+        "Customer mix",
+        "Customers at elevated risk",
     ]
     st.html('<div class="story-question">'+questions[S.stage]+'</div>')
     if S.stage == 0:
@@ -109,13 +121,12 @@ def overview(df, frames, custom):
             df,
             "exposure",
             "Known 90-day exposure by segment",
-            "Where is revenue exposure concentrated?",
-            "Find the customer segments that account for the most known exposure.",
+            "Revenue exposure by segment",
+            "Known 90-day estimates, grouped by customer segment.",
             "Compare the leading segments in Retention Planning before allocating spend.",
             LIMIT,
         )
-        st.html('<div class="story-bridge">Exposure tells one part of the story. Next, consider how many customers show elevated churn risk.</div>')
-        objective("How many customers need closer attention?", "Compare the size of the high-risk group with the available exposure estimates.")
+        objective("Customers with risk of at least 50%", "Exposure coverage for the high-risk group.")
         high_group = df[df[RISK] >= 0.5]
         known = high_group[EXP].notna().sum()
         missing = high_group[EXP].isna().sum()
@@ -138,7 +149,6 @@ def overview(df, frames, custom):
             "Check whether the largest group also drives revenue exposure.",
             "Segment size alone cannot establish value or future churn.",
         )
-        st.html('<div class="story-bridge">Size shows where relationships are concentrated. Segment-level risk helps decide where to investigate next.</div>')
         link("Explore customer segments →", 1, 1, type="primary")
     else:
         analysis(
@@ -150,7 +160,6 @@ def overview(df, frames, custom):
             "Compare risk and exposure lists before choosing who to contact.",
             "50% defines the high-risk band. The model uses a separate decision threshold.",
         )
-        st.html('<div class="story-bridge">A high-risk population is a starting point. Compare it with revenue exposure before selecting a strategy.</div>')
         link("Compare target lists →", 3, 1, type="primary")
 
 
@@ -280,11 +289,9 @@ def profile(chosen, source):
 
 def customers(df, frames, custom):
     if S.stage != 2:
-        st.html('<div class="story-question">Which customers shape the business, and where does their risk differ?</div>')
         stats = groups(df).sort_values("customers", ascending=False)
         lead = stats.iloc[0]
         st.html('<div class="story-finding">'+escape(f"{lead.customer_segment} is the largest segment, with {int(lead.customers):,} customers.")+'</div>')
-        st.caption("Start with the customer mix, then compare risk across segments and investigate individual profiles.")
     if S.stage == 2:
         objective(
             "Which customer needs a closer look?",
@@ -344,12 +351,10 @@ def customers(df, frames, custom):
 
 
 def economics(df, frames, custom):
-    st.html('<div class="story-question">How do churn risk and customer value shape retention priorities?</div>')
     known = df[EXP].notna().sum()
     st.html('<div class="story-finding">'+escape(f"Exposure is available for {known:,} of {len(df):,} customers.")+'</div>')
     if known < len(df):
         st.warning(f"{len(df)-known:,} customers have no exposure estimate. Comparisons cover known estimates only.")
-    st.caption("Compare risk first, then examine future revenue and the portion estimated to be exposed.")
     if S.stage == 0:
         metrics(
             ("Mean risk", f"{df[RISK].mean():.1%}"),

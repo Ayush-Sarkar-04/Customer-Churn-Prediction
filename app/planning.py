@@ -217,8 +217,6 @@ def show_budget(result):
 
 
 def retention(df, frames, custom):
-    st.html('<div class="story-question">Who should we prioritize, and what can the budget cover?</div>')
-    st.caption("Choose an objective, compare risk and exposure lists, then test what a budget can cover.")
     if S.stage != 2:
         S.pop("editor_base", None)
     panel = (

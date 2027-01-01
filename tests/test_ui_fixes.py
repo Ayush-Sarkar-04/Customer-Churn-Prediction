@@ -20,5 +20,5 @@ def test_targeting_finding_does_not_survive_filter_change():
 def test_overview_explains_risk_and_exposure():
     app = AppTest.from_file(str(APP), default_timeout=60).run()
     assert not app.exception
-    assert any("How many customers need closer attention?" in item.value for item in app.header)
+    assert any("Customers with risk of at least 50%" in item.value for item in app.header)
     assert any("Compare retention strategies" in item.label for item in app.button)

@@ -60,10 +60,10 @@ body, .stApp, .stApp :is(p,button,input,textarea,label,h1,h2,h3,select,summary,[
 .stApp h3{font-size:var(--font-size-h3)}
 .stApp [data-testid=stCaptionContainer] p,.purpose,.notes small{color:var(--color-text-muted);font-size:var(--font-size-caption);line-height:1.4}
 .stApp .purpose{font-size:17px;margin-top:4px}
-.stApp .notes{padding:4px 0 4px var(--space-6);border-color:var(--color-border)}
-.notes strong{display:block;font-size:var(--font-size-h3);line-height:1.18;margin-bottom:6px}
+.stApp .notes{padding:var(--space-3) 0 var(--space-3) var(--space-6);border-color:var(--brand-300)}
+.notes strong{display:block;font-size:var(--font-size-h3);line-height:1.25;margin-bottom:var(--space-3)}
 .notes .application{color:var(--brand-800);margin:var(--space-4) 0}
-.notes small{display:block}
+.notes small{display:block;margin-top:var(--space-4)}
 .stApp .strip{padding:var(--space-4) 0;border-color:var(--color-border)}
 .strip div{font-size:17px;border-color:var(--color-border)}
 .strip strong{color:var(--color-primary);font-variant-numeric:tabular-nums}

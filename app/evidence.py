@@ -34,12 +34,10 @@ from ui import (
 
 def campaigns(df, frames, custom):
     cp = frames[2]
-    st.html('<div class="story-question">What can past campaign responses tell us about a future test?</div>')
     if S.stage == 0 and not cp.empty:
         sent, delivered = cp.sent.sum(), cp.delivered.sum()
         message = f"{delivered:,.0f} of {sent:,.0f} recorded sends were delivered."
         st.html('<div class="story-finding">'+message+'</div>')
-    st.caption("Review delivery and response patterns, then examine recommendations and their supporting evidence.")
     if S.stage == 2:
         recommendations(df, cp, custom)
         return
@@ -52,8 +50,8 @@ def campaigns(df, frames, custom):
         return
     if S.stage == 0:
         objective(
-            "Where does campaign engagement drop?",
-            "Compare counts and recorded costs by campaign type across the full extract.",
+            "Campaign delivery and clicks",
+            "Compare recorded deliveries and clicks across campaign types.",
         )
         agg = cp.groupby("campaign_type", as_index=False)[
             ["sent", "delivered", "clicked", "redeemed", "campaign_cost"]
@@ -90,7 +88,6 @@ def campaigns(df, frames, custom):
             "Redemption can occur without a click. Counts include repeated contacts.",
         )
         table(agg, "performance")
-        st.html('<div class="story-bridge">Delivery and clicks describe past activity. The next step is to review segment-level response evidence before choosing a category to test.</div>')
         link("Explore campaign recommendations →", 4, 2, type="primary")
     else:
         objective(
@@ -255,8 +252,6 @@ def diagnostics(df, frames, custom):
     models = model_metadata()["models"]
     meta = models[name]
     threshold = float(meta["validation"]["threshold"])
-    st.html('<div class="story-question">How useful is this model for a retention decision?</div>')
-    st.caption("Start with its observed performance, then examine threshold trade-offs, errors and segment results.")
     if S.stage == 5:
         explanation = meta["explanations"]
         objective(
@@ -395,7 +390,6 @@ def diagnostics(df, frames, custom):
         "This cohort may differ from the current population. Flags do not establish response to outreach.",
     )
     if S.stage == 0:
-        st.html('<div class="story-bridge">The summary shows overall performance. Inspect the errors to understand the workload behind those metrics.</div>')
         link("Explore prediction errors →", 5, 3)
     if S.stage == 1:
         thresholds = sorted(set([i / 10 for i in range(11)] + [threshold]))
@@ -474,9 +468,7 @@ def clear_custom_data():
 
 def management(frames, raw, custom):
     names = ["customers", "transactions", "campaigns"]
-    st.html('<div class="story-question">Is the active data ready to support decisions?</div>')
-    st.caption(("Custom dataset active" if custom and frames else "Demo dataset active" if not custom else "Custom dataset not yet active")
-               + " · Review quality and confirm source coverage before interpreting results.")
+    st.caption("Custom dataset active" if custom and frames else "Demo dataset active" if not custom else "Custom dataset not yet active")
     if S.stage == 0:
         st.warning("Public demo: upload synthetic or non-sensitive data only. Do not upload real customer or confidential information.")
         st.button("Clear uploaded data from this session", on_click=clear_custom_data,
@@ -486,7 +478,7 @@ def management(frames, raw, custom):
             "1   Upload three files     ·     2   Validate and review     ·     3   Activate"
         )
         st.write(
-            "Upload three CSV files. Each file can contain up to 500,000 rows and 50 MB. Use ISO or DD-MM-YYYY dates. Uploads are processed on the server during this session. This demo is not intended for confidential data."
+            "Upload three CSV files. Each file can contain up to 500,000 rows and 50 MB. Use ISO or DD-MM-YYYY dates. Uploads are processed on the server during this session."
         )
         files = {}
         for col, name, frame in zip(st.columns(3), names, raw):
@@ -539,7 +531,7 @@ def management(frames, raw, custom):
         table(report["summary"], "quality checks")
     elif S.stage == 2:
         objective(
-            "How far does the evidence extend?",
+            "Source date and coverage",
             "Separate observed event dates from verified extract coverage.",
         )
         dates = [
